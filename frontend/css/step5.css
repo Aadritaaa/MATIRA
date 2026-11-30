@@ -53,3 +53,48 @@
 @media (max-width: 720px) {
     .pay-grid, .pay-methods { grid-template-columns: 1fr; }
 }
+
+/* ---------- USSD simulator ---------- */
+.ussd-layout { display: grid; grid-template-columns: 1fr 320px; gap: 40px; align-items: start; padding-top: 32px; }
+.ussd-info h1 { margin: 0 0 8px; }
+.ussd-info > p { color: var(--text-muted); margin: 0 0 20px; max-width: 520px; }
+.ussd-steps { padding-left: 20px; margin: 8px 0 14px; color: var(--text-main); line-height: 1.7; }
+
+.ussd-phone {
+    background: #1f2937; border-radius: 36px; padding: 22px 18px 26px;
+    box-shadow: var(--shadow-lg); max-width: 320px; width: 100%; justify-self: center;
+}
+.ussd-speaker { width: 60px; height: 6px; border-radius: 3px; background: #374151; margin: 0 auto 14px; }
+.ussd-screen {
+    background: #e9f1e3; border-radius: 10px; height: 280px; padding: 12px;
+    display: flex; flex-direction: column; font-family: "Courier New", ui-monospace, monospace;
+    color: #111827; overflow: hidden; border: 3px solid #111827;
+}
+.ussd-idle { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.ussd-carrier { font-size: 0.85rem; color: #4b5563; }
+.ussd-time { font-size: 2rem; font-weight: 700; }
+.ussd-dial { font-size: 1.4rem; text-align: center; min-height: 1.8rem; letter-spacing: 1px; }
+.ussd-dialog { flex: 1; display: flex; flex-direction: column; background: #fff; border-radius: 6px; padding: 10px; overflow: auto; }
+.ussd-dialog[hidden], .ussd-idle[hidden], .ussd-reply[hidden] { display: none; }
+.ussd-dialog pre { margin: 0 0 8px; white-space: pre-wrap; word-break: break-word; font: inherit; font-size: 0.85rem; line-height: 1.4; flex: 1; }
+.ussd-reply { border-top: 1px solid #d1d5db; padding-top: 6px; min-height: 1.6rem; font-size: 1rem; }
+.ussd-caret { display: inline-block; width: 2px; height: 1rem; background: #111827; vertical-align: middle; animation: ussd-blink 1s steps(1) infinite; }
+@keyframes ussd-blink { 50% { opacity: 0; } }
+
+.ussd-controls { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin: 16px 0 12px; }
+.ussd-controls button { border: none; border-radius: 99px; height: 40px; font-size: 1.1rem; cursor: pointer; color: #fff; }
+.ussd-call { background: #16a34a; }
+.ussd-del { background: #4b5563; }
+.ussd-end { background: #dc2626; }
+.ussd-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.ussd-keypad button {
+    background: #374151; color: #fff; border: none; border-radius: 14px; height: 50px;
+    font-size: 1.3rem; font-weight: 600; cursor: pointer; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; line-height: 1;
+}
+.ussd-keypad button small { font-size: 0.55rem; font-weight: 500; color: #9ca3af; margin-top: 3px; }
+.ussd-keypad button:active, .ussd-controls button:active { transform: scale(0.96); }
+
+@media (max-width: 760px) {
+    .ussd-layout { grid-template-columns: 1fr; }
+}

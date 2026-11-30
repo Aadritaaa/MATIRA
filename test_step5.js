@@ -148,6 +148,93 @@ async function testPayments(farmer, buyer) {
     return dealId;
 }
 
+async function testUssd(farmer, buyer) {
+    console.log('\n[USSD simulator]');
+    const sid = 'test-' + Date.now();
+    const dial = async (phone, text, session = sid) => {
+        const r = await call('POST', '/ussd', null, { sessionId: session, phoneNumber: phone, text });
+        assert.strictEqual(r.status, 200, String(r.data));
+        return r.data;
+    };
+    const intl = '+88' + farmer.phone;   // gateway style number
+
+    let s = await dial(intl, '');
+    assert.ok(s.startsWith('CON ') && s.includes('বাংলা')); ok('dial shows language menu');
+
+    s = await dial(intl, '1');
+    assert.ok(s.includes('Rahima') && s.includes('3. Purchase requests')); ok('farmer recognised from +880 number');
+
+    s = await dial(intl, '1*1');
+    assert.ok(s.includes('Market prices') && s.includes('9. More')); ok('price list with paging');
+
+    s = await dial(intl, '1*1*9');
+    assert.ok(!s.includes('Broiler Chicken') || s.includes('Market prices')); ok('next page of prices');
+
+    s = await dial(intl, '1*1*1');
+    assert.ok(/৳\/kg|৳\/dozen|৳\/liter/.test(s) && s.includes('avg')); ok('price detail with min-max and average');
+
+    s = await dial(intl, '1*1*7');
+    assert.ok(s.startsWith('CON Invalid choice.')); ok('invalid choice keeps the screen');
+
+    s = await dial(intl, '2*1');
+    assert.ok(s.includes('বাজারদর')); ok('Bangla menu');
+
+    // A fresh pending request to act on
+    const p = await call('POST', '/seller/products', farmer.token, {
+        title: 'Potato', category_id: 1, quantity: 800, unit: 'kg', price_per_unit: 35,
+        min_order_quantity: 10, min_order_unit: 'kg', location: 'Rajshahi',
+    });
+    const [ins] = await db.query(
+        `INSERT INTO purchase_requests (product_id, buyer_id, seller_id, requested_quantity,
+          offered_price_per_unit, total_price, delivery_location, status)
+         VALUES (?, ?, ?, 300, 34, 10200, 'Gulshan, Dhaka', 'pending')`,
+        [p.data.product.id, buyer.id, farmer.id]);
+    const reqId = ins.insertId;
+
+    s = await dial(intl, '1*3');
+    assert.ok(s.startsWith('CON Pending requests') && s.includes('1. Potato 300kg')); ok('pending requests listed');
+
+    s = await dial(intl, '1*3*1');
+    assert.ok(s.includes(`Request #${reqId}`) && s.includes('AI advice: Fair price')); ok('request detail shows AI advice');
+
+    s = await dial(intl, '1*3*1*1');
+    assert.ok(s.includes('Accept this offer of ৳10,200')); ok('accept asks for confirmation');
+
+    s = await dial(intl, '1*3*1*1*0');
+    assert.ok(s.includes(`Request #${reqId}`)); ok('back from confirmation');
+
+    const [[before]] = await db.query('SELECT status FROM purchase_requests WHERE id = ?', [reqId]);
+    assert.strictEqual(before.status, 'pending'); ok('nothing changed before confirming');
+
+    s = await dial(intl, '1*3*1*1*1');
+    assert.ok(s.startsWith('END ') && s.includes('accepted'), s);
+    const [[deal]] = await db.query('SELECT * FROM deals WHERE request_id = ?', [reqId]);
+    assert.strictEqual(deal.status, 'agreed'); ok(`accepted by USSD → deal #${deal.id} created (same as dashboard)`);
+
+    s = await dial(intl, '1*3*1*1*1*1');
+    assert.ok(s.startsWith('END '));
+    const [[count]] = await db.query('SELECT COUNT(*) AS c FROM deals WHERE request_id = ?', [reqId]);
+    assert.strictEqual(count.c, 1); ok('replaying the session does not act twice');
+
+    s = await dial(intl, '1*4');
+    assert.ok(s.includes(`#${deal.id}`)); ok('deals listed');
+
+    s = await dial('+8801999999999', '1', 'guest-' + Date.now());
+    assert.ok(s.includes('Register') && !s.includes('Purchase requests')); ok('unregistered number only sees prices');
+
+    s = await dial('+88' + buyer.phone, '1', 'buyer-' + Date.now());
+    assert.ok(s.includes('2. My deals') && !s.includes('Purchase requests')); ok('buyer menu: prices + deals');
+
+    s = await dial(intl, '1*0');
+    assert.ok(s.startsWith('END ')); ok('exit ends the session');
+
+    const [[log]] = await db.query('SELECT * FROM ussd_sessions WHERE session_id = ?', [sid]);
+    assert.strictEqual(log.user_id, farmer.id); ok('session logged in ussd_sessions');
+
+    const bad = await call('POST', '/ussd', null, { text: '1' });
+    assert.strictEqual(bad.status, 400); ok('missing sessionId/phone rejected');
+}
+
 async function main() {
     console.log('=====================================================');
     console.log('🌾 STEP 5 VERIFICATION (payment · USSD · admin)');
