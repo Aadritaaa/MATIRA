@@ -1,0 +1,55 @@
+/* =======================================================
+   Step 5 styles: payment simulation, USSD simulator, admin
+   Builds on style.css variables. No new colours outside the
+   payment brand accents.
+   ======================================================= */
+
+/* ---------- Payment ---------- */
+.pay-container { max-width: 960px; }
+.deal-top { margin: 8px 0 16px; }
+.deal-top a { text-decoration: none; color: var(--primary-color); font-weight: 600; }
+.pay-sim-note { margin-bottom: 16px; }
+.pay-muted { color: var(--text-muted); font-size: 0.9rem; }
+.pay-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.pay-card h3 { margin: 0 0 14px; }
+.pay-dl { display: grid; grid-template-columns: 110px 1fr; gap: 8px 12px; margin: 0 0 14px; }
+.pay-dl dt { color: var(--text-muted); }
+.pay-dl dd { margin: 0; }
+.pay-total { color: var(--primary-color); font-size: 1.15rem; }
+
+.pay-methods { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+.pay-method {
+    display: flex; align-items: center; gap: 10px; cursor: pointer;
+    border: 1.5px solid var(--border-color); border-radius: var(--radius-md);
+    padding: 12px; transition: border-color .15s, background .15s;
+}
+.pay-method input { width: auto; margin: 0; accent-color: var(--method-color); }
+.pay-method:has(input:checked) { border-color: var(--method-color); background: #fafafa; }
+.pay-method-icon { font-size: 1.3rem; }
+.pay-method-name { font-weight: 600; color: var(--method-color); }
+
+.pay-wallet { border-top: 4px solid var(--method-color); }
+.pay-wallet-head { font-weight: 700; font-size: 1.1rem; color: var(--method-color); margin-bottom: 14px; }
+.pay-wallet .btn-primary { background: var(--method-color); border-color: var(--method-color); }
+
+.pay-result { text-align: center; }
+.pay-result .pay-dl { text-align: left; }
+.pay-result-icon {
+    width: 52px; height: 52px; margin: 0 auto 10px; border-radius: 50%;
+    background: var(--success-bg); color: var(--success-color);
+    display: flex; align-items: center; justify-content: center; font-size: 1.6rem; font-weight: 700;
+}
+
+.pay-badge { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 0.8rem; font-weight: 600; }
+.pay-pending  { background: #fff8e1; color: #b45309; }
+.pay-held     { background: var(--info-bg); color: var(--info-color); }
+.pay-released { background: var(--success-bg); color: var(--success-color); }
+.pay-refunded { background: #f3f4f6; color: var(--text-muted); }
+.pay-failed   { background: var(--danger-bg); color: var(--danger-color); }
+
+.deal-payment { border-top: 1px solid var(--border-color); margin-top: 14px; padding-top: 14px; }
+.deal-payment h3 { margin: 0 0 10px; font-size: 1rem; }
+
+@media (max-width: 720px) {
+    .pay-grid, .pay-methods { grid-template-columns: 1fr; }
+}

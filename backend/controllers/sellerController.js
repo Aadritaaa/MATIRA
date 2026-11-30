@@ -481,7 +481,8 @@ const getSellerHistory = async (req, res, next) => {
              FROM deals d
              JOIN products p ON d.product_id = p.id
              JOIN users u ON d.buyer_id = u.id
-             LEFT JOIN transactions t ON t.deal_id = d.id
+             LEFT JOIN transactions t
+                    ON t.id = (SELECT MAX(id) FROM transactions WHERE deal_id = d.id)
              WHERE d.seller_id = ?
              ORDER BY d.created_at DESC`,
             [sellerId]

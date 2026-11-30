@@ -1,21 +1,41 @@
 const db = require('../config/db');
 const { DB_TO_RATING } = require('./aiAssessmentController');
+const payments = require('../services/paymentService');
 
 // From-status -> allowed next statuses
+// Step 5 adds the payment steps: agreed → payment_pending → paid → in_transit.
+// With cash on delivery the seller may ship straight from payment_pending.
 const TRANSITIONS = {
   negotiating: ['agreed', 'cancelled'],
-  agreed: ['in_transit', 'cancelled'],
+  agreed: ['payment_pending', 'cancelled'],
+  payment_pending: ['paid', 'in_transit', 'cancelled'],
+  paid: ['in_transit', 'cancelled'],
   in_transit: ['completed'],
   completed: [],
   cancelled: [],
 };
 // Who (role in the deal) may set each target status
+// payment_pending and paid are set only by the payments API, never by hand.
 const WHO_CAN_SET = {
   agreed: ['buyer', 'seller'],
+  payment_pending: [],
+  paid: [],
   in_transit: ['seller'],   // seller ships
   completed: ['buyer'],     // buyer confirms receipt
   cancelled: ['buyer', 'seller'],
 };
+
+// From payment_pending the seller may only ship when the buyer chose cash on delivery
+const isCodPending = (payment) =>
+  !!payment && payment.payment_method === payments.COD && payment.payment_status === 'pending';
+
+function nextStatuses(deal, payment) {
+  const list = TRANSITIONS[deal.status] || [];
+  if (deal.status === 'payment_pending' && !isCodPending(payment)) {
+    return list.filter(s => s !== 'in_transit');
+  }
+  return list;
+}
 
 const roleInDeal = (user, deal) =>
   user.id === deal.seller_id ? 'seller' : user.id === deal.buyer_id ? 'buyer' : null;
@@ -120,42 +140,62 @@ exports.getDeal = async (req, res, next) => {
     const [a] = await db.query(
       'SELECT * FROM ai_assessments WHERE request_id = ? ORDER BY id DESC LIMIT 1', [deal.request_id]);
     const assessment = a.length ? { ...a[0], deal_rating: DB_TO_RATING[a[0].deal_rating] } : null;
+    const payment = await payments.getForDeal(db, deal.id);
 
     res.json({
       success: true,
       deal,
       your_role: roleInDeal(req.user, deal),
-      next_statuses: TRANSITIONS[deal.status] || [],
+      next_statuses: nextStatuses(deal, payment),
       assessment,
+      payment,
     });
   } catch (err) { next(err); }
 };
 
 // PUT /api/deals/:id/status   body: { status }
 exports.updateStatus = async (req, res, next) => {
+  const conn = await db.getConnection();
   try {
     const { status } = req.body;
-    const [rows] = await db.query('SELECT * FROM deals WHERE id = ?', [req.params.id]);
-    if (!rows.length) return res.status(404).json({ success: false, message: 'Deal not found' });
+    await conn.beginTransaction();
+    const [rows] = await conn.query('SELECT * FROM deals WHERE id = ? FOR UPDATE', [req.params.id]);
+    const fail = async (code, message) => {
+      await conn.rollback();
+      return res.status(code).json({ success: false, message });
+    };
+    if (!rows.length) return fail(404, 'Deal not found');
     const deal = rows[0];
 
     const role = roleInDeal(req.user, deal);
-    if (!role) return res.status(403).json({ success: false, message: 'You are not part of this deal' });
+    if (!role) return fail(403, 'You are not part of this deal');
 
     if (!TRANSITIONS[deal.status]?.includes(status)) {
-      return res.status(409).json({
-        success: false,
-        message: `Cannot move from "${deal.status}" to "${status}". Allowed: ${(TRANSITIONS[deal.status] || []).join(', ') || 'none'}`,
-      });
+      return fail(409,
+        `Cannot move from "${deal.status}" to "${status}". Allowed: ${(TRANSITIONS[deal.status] || []).join(', ') || 'none'}`);
+    }
+    if (!WHO_CAN_SET[status].length) {
+      return fail(409, `"${status}" is set automatically by the payments API`);
     }
     if (!WHO_CAN_SET[status].includes(role)) {
-      return res.status(403).json({
-        success: false,
-        message: `Only the ${WHO_CAN_SET[status].join(' or ')} can set "${status}"`,
-      });
+      return fail(403, `Only the ${WHO_CAN_SET[status].join(' or ')} can set "${status}"`);
     }
 
-    await db.query('UPDATE deals SET status = ? WHERE id = ?', [status, deal.id]);
+    const payment = await payments.getForDeal(conn, deal.id);
+    if (!nextStatuses(deal, payment).includes(status)) {
+      return fail(409, 'Waiting for the buyer to complete the payment');
+    }
+
+    await conn.query('UPDATE deals SET status = ? WHERE id = ?', [status, deal.id]);
+    if (status === 'completed') await payments.releaseForDeal(conn, deal.id);
+    if (status === 'cancelled') await payments.refundForDeal(conn, deal.id);
+    await conn.commit();
+
     res.json({ success: true, message: `Deal is now ${status}`, status });
-  } catch (err) { next(err); }
+  } catch (err) {
+    await conn.rollback();
+    next(err);
+  } finally {
+    conn.release();
+  }
 };
