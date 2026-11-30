@@ -68,6 +68,15 @@ const Auth = {
     },
 
     /**
+     * Dashboard page for each role (buyer dashboard is added with Person 2's module)
+     */
+    homeFor(role) {
+        if (role === 'farmer') return '/pages/seller-dashboard.html';
+        if (role === 'admin') return '/pages/admin-dashboard.html';
+        return '/pages/index.html';
+    },
+
+    /**
      * Client-side route guard
      */
     async requireAuth(requiredRole = null) {
@@ -84,11 +93,7 @@ const Auth = {
 
         if (requiredRole && user.role !== requiredRole) {
             alert(`Access restricted to ${requiredRole}s.`);
-            if (user.role === 'farmer') {
-                window.location.href = '/pages/seller-dashboard.html';
-            } else {
-                window.location.href = '/pages/index.html';
-            }
+            window.location.href = this.homeFor(user.role);
             return null;
         }
 
@@ -157,11 +162,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (res.success && res.token) {
                     Auth.setSession(res.token, res.user);
-                    if (res.user.role === 'farmer') {
-                        window.location.href = '/pages/seller-dashboard.html';
-                    } else {
-                        window.location.href = '/pages/index.html';
-                    }
+                    window.location.href = Auth.homeFor(res.user.role);
                 }
             } catch (err) {
                 showError(errorAlert, err.message);
@@ -207,11 +208,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (res.success && res.token) {
                     Auth.setSession(res.token, res.user);
-                    if (res.user.role === 'farmer') {
-                        window.location.href = '/pages/seller-dashboard.html';
-                    } else {
-                        window.location.href = '/pages/index.html';
-                    }
+                    window.location.href = Auth.homeFor(res.user.role);
                 }
             } catch (err) {
                 showError(errorAlert, err.message);
