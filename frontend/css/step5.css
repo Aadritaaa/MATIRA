@@ -98,3 +98,24 @@
 @media (max-width: 760px) {
     .ussd-layout { grid-template-columns: 1fr; }
 }
+
+/* ---------- Admin dashboard ---------- */
+.admin-breakdowns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.admin-breakdowns h3 { margin: 0 0 14px; font-size: 1rem; }
+.admin-bar-row { display: grid; grid-template-columns: 120px 1fr 32px; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 0.88rem; }
+.admin-bar-label { color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.admin-bar-track { height: 8px; background: #f3f4f6; border-radius: 4px; overflow: hidden; }
+.admin-bar-fill { display: block; height: 100%; background: var(--primary-color); border-radius: 4px; }
+.admin-bar-value { text-align: right; font-weight: 600; }
+.admin-actions { white-space: nowrap; }
+.admin-actions .btn { margin-left: 4px; }
+.admin-empty { padding: 24px 0; text-align: center; }
+.admin-three { grid-template-columns: 1fr 1fr 1fr; }
+.kpi-grid:empty { display: none; }
+
+@media (max-width: 900px) {
+    .admin-breakdowns { grid-template-columns: 1fr; }
+}
+.admin-kpis { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 900px) { .admin-kpis { grid-template-columns: 1fr 1fr; } }
+.pay-result .btn { margin-top: 12px; }

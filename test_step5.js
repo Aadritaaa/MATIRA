@@ -235,6 +235,70 @@ async function testUssd(farmer, buyer) {
     assert.strictEqual(bad.status, 400); ok('missing sessionId/phone rejected');
 }
 
+async function testAdmin(farmer, buyer) {
+    console.log('\n[Admin panel]');
+    const phone = `0160${rand()}`;
+    await createAdmin({ phone, password: PASSWORD, name: 'Test Admin' });
+    await assert.rejects(createAdmin({ phone, password: PASSWORD }), /already exists/);
+    await assert.rejects(createAdmin({ phone: '123', password: PASSWORD }), /11-digit/);
+    ok('create-admin script (with duplicate / bad phone checks)');
+
+    let r = await call('POST', '/auth/register', null,
+        { full_name: 'Sneaky', phone: `0161${rand()}`, password: PASSWORD, role: 'admin', district: 'Dhaka' });
+    assert.strictEqual(r.status, 400); ok('nobody can self-register as admin');
+
+    r = await call('POST', '/auth/login', null, { identifier: phone, password: PASSWORD });
+    assert.strictEqual(r.status, 200, JSON.stringify(r.data));
+    const admin = r.data.token;
+    ok('admin can log in');
+
+    r = await call('GET', '/admin/metrics', farmer.token);
+    assert.strictEqual(r.status, 403);
+    r = await call('GET', '/admin/metrics', null);
+    assert.strictEqual(r.status, 401); ok('non-admins blocked (403 / 401)');
+
+    r = await call('GET', '/admin/metrics', admin);
+    assert.strictEqual(r.status, 200);
+    const m = r.data.metrics;
+    assert.ok(m.users.farmer >= 1 && m.users.admin >= 1 && m.deals.completed >= 1 && m.payments.released > 0);
+    assert.ok(m.ussd_sessions.total >= 1); ok('metrics: users, deals, payments, USSD');
+
+    r = await call('GET', `/admin/users?role=farmer&search=${farmer.phone}`, admin);
+    assert.strictEqual(r.data.users.length, 1); assert.ok(!('password_hash' in r.data.users[0]));
+    ok('user search, no password hashes exposed');
+
+    r = await call('GET', '/admin/deals?status=completed', admin);
+    assert.ok(r.data.deals.length >= 1 && r.data.deals.every(d => d.status === 'completed')); ok('deals filtered by status');
+
+    r = await call('GET', '/admin/transactions', admin);
+    assert.ok(r.data.transactions.length >= 1); ok('all transactions listed');
+
+    // Reference prices CRUD
+    const base = { commodity_name: 'Test Brinjal ' + Date.now(), category_id: 1, market_region: 'Jashore',
+        unit: 'kg', wholesale_min_price: 30, wholesale_avg_price: 36, wholesale_max_price: 42 };
+    r = await call('POST', '/admin/reference-prices', admin, { ...base, wholesale_avg_price: 50 });
+    assert.strictEqual(r.status, 400); ok('min ≤ avg ≤ max enforced');
+    r = await call('POST', '/admin/reference-prices', farmer.token, base);
+    assert.strictEqual(r.status, 403);
+    r = await call('POST', '/admin/reference-prices', admin, base);
+    assert.strictEqual(r.status, 201); const refId = r.data.id;
+    r = await call('POST', '/admin/reference-prices', admin, base);
+    assert.strictEqual(r.status, 409); ok('add price (duplicate commodity+region rejected)');
+
+    r = await call('POST', '/assessment/evaluate', buyer.token,
+        { commodity_name: base.commodity_name, market_region: 'Jashore', offered_price_per_unit: 36 });
+    assert.strictEqual(r.data.deal_rating, 'Fair Market Value'); ok('AI advisory uses the new price immediately');
+
+    r = await call('PUT', `/admin/reference-prices/${refId}`, admin, { ...base, wholesale_avg_price: 40 });
+    assert.strictEqual(r.status, 200);
+    r = await call('DELETE', `/admin/reference-prices/${refId}`, admin);
+    assert.strictEqual(r.status, 200);
+    r = await call('DELETE', `/admin/reference-prices/${refId}`, admin);
+    assert.strictEqual(r.status, 404); ok('edit and delete price');
+
+    return admin;
+}
+
 async function main() {
     console.log('=====================================================');
     console.log('🌾 STEP 5 VERIFICATION (payment · USSD · admin)');

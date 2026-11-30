@@ -39,6 +39,7 @@ app.use('/api/deals', require('./routes/dealRoutes'));
 // Step 5: payment simulation, USSD simulator, admin panel
 app.use('/api/payments', require('./routes/paymentRoutes'));
 app.use('/api/ussd', require('./routes/ussdRoutes'));
+app.use('/api/admin', require('./routes/adminRoutes'));
 
 // Catch 404 for undefined API routes
 app.use('/api/*', (req, res) => {
