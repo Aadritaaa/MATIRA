@@ -149,7 +149,12 @@ exports.createReferencePrice = async (req, res, next) => {
              (commodity_name, category_id, market_region, wholesale_min_price, wholesale_max_price, wholesale_avg_price, unit)
              VALUES (?, ?, ?, ?, ?, ?, ?)`, v.values);
         res.status(201).json({ success: true, message: 'Reference price added', id: ins.insertId });
-    } catch (err) { next(err); }
+    } catch (err) {
+        if (err.code === 'ER_DUP_ENTRY') {
+            return res.status(409).json({ success: false, message: 'This commodity already has a price for that region' });
+        }
+        next(err);
+    }
 };
 
 // PUT /api/admin/reference-prices/:id
@@ -164,7 +169,12 @@ exports.updateReferencePrice = async (req, res, next) => {
                  wholesale_min_price = ?, wholesale_max_price = ?, wholesale_avg_price = ?, unit = ?
              WHERE id = ?`, [...v.values, req.params.id]);
         res.json({ success: true, message: 'Reference price updated' });
-    } catch (err) { next(err); }
+    } catch (err) {
+        if (err.code === 'ER_DUP_ENTRY') {
+            return res.status(409).json({ success: false, message: 'This commodity already has a price for that region' });
+        }
+        next(err);
+    }
 };
 
 // DELETE /api/admin/reference-prices/:id

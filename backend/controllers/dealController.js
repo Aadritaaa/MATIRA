@@ -1,6 +1,8 @@
 const db = require('../config/db');
 const { DB_TO_RATING } = require('./aiAssessmentController');
 const payments = require('../services/paymentService');
+const { convertRequestToDeal, restoreStock } = require('../services/dealService');
+const ServiceError = require('../services/ServiceError');
 
 // From-status -> allowed next statuses
 // Step 5 adds the payment steps: agreed → payment_pending → paid → in_transit.
@@ -41,55 +43,33 @@ const roleInDeal = (user, deal) =>
   user.id === deal.seller_id ? 'seller' : user.id === deal.buyer_id ? 'buyer' : null;
 
 // POST /api/deals   body: { request_id, agreed_quantity?, agreed_price_per_unit? }
+// Integration: uses dealService, the same code the seller's "Accept" button runs.
+// Works on an open request (pending / under_review / accepted). Taking the buyer's
+// offer as is gives an "agreed" deal; changing quantity or price gives "negotiating".
 exports.createDeal = async (req, res, next) => {
+  const { request_id } = req.body;
+  if (!request_id) {
+    return res.status(400).json({ success: false, message: 'request_id is required' });
+  }
+  // Only the seller of the request (or an admin) converts it
+  if (req.user.role !== 'admin' && req.user.role !== 'farmer') {
+    return res.status(403).json({ success: false, message: 'Only the seller of this request can create a deal' });
+  }
+
   const conn = await db.getConnection();
   try {
-    const { request_id } = req.body;
-    if (!request_id) {
-      return res.status(400).json({ success: false, message: 'request_id is required' });
-    }
-
     await conn.beginTransaction();
-    const [rows] = await conn.query(
-      'SELECT * FROM purchase_requests WHERE id = ? FOR UPDATE', [request_id]);
-    if (!rows.length) {
-      await conn.rollback();
-      return res.status(404).json({ success: false, message: 'Purchase request not found' });
-    }
-    const pr = rows[0];
-
-    // Only the seller of the request (or an admin) converts it
-    if (req.user.role !== 'admin' && req.user.id !== pr.seller_id) {
-      await conn.rollback();
-      return res.status(403).json({ success: false, message: 'Only the seller of this request can create a deal' });
-    }
-    if (pr.status !== 'accepted') {
-      await conn.rollback();
-      return res.status(409).json({ success: false, message: `Request must be "accepted" (current: ${pr.status})` });
-    }
-
-    const qty = Number(req.body.agreed_quantity ?? pr.requested_quantity);
-    const price = Number(req.body.agreed_price_per_unit ?? pr.offered_price_per_unit);
-    if (!(qty > 0) || !(price > 0)) {
-      await conn.rollback();
-      return res.status(400).json({ success: false, message: 'Quantity and price must be positive numbers' });
-    }
-
-    const [ins] = await conn.query(
-      `INSERT INTO deals (request_id, product_id, buyer_id, seller_id,
-                          agreed_quantity, agreed_price_per_unit, total_amount)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [pr.id, pr.product_id, pr.buyer_id, pr.seller_id, qty, price, +(qty * price).toFixed(2)]);
-
-    await conn.query("UPDATE purchase_requests SET status = 'converted' WHERE id = ?", [pr.id]);
-    await conn.query('UPDATE ai_assessments SET deal_id = ? WHERE request_id = ?', [ins.insertId, pr.id]);
+    const deal = await convertRequestToDeal(conn, request_id, {
+      sellerId: req.user.role === 'admin' ? null : req.user.id,
+      agreedQuantity: req.body.agreed_quantity,
+      agreedPrice: req.body.agreed_price_per_unit,
+    });
     await conn.commit();
-
-    res.status(201).json({ success: true, message: 'Deal created', deal_id: ins.insertId });
+    res.status(201).json({ success: true, message: 'Deal created', deal_id: deal.deal_id, status: deal.status });
   } catch (err) {
     await conn.rollback();
-    if (err.code === 'ER_DUP_ENTRY') {
-      return res.status(409).json({ success: false, message: 'A deal already exists for this request' });
+    if (err instanceof ServiceError) {
+      return res.status(err.statusCode).json({ success: false, message: err.message });
     }
     next(err);
   } finally {
@@ -188,7 +168,10 @@ exports.updateStatus = async (req, res, next) => {
 
     await conn.query('UPDATE deals SET status = ? WHERE id = ?', [status, deal.id]);
     if (status === 'completed') await payments.releaseForDeal(conn, deal.id);
-    if (status === 'cancelled') await payments.refundForDeal(conn, deal.id);
+    if (status === 'cancelled') {
+      await payments.refundForDeal(conn, deal.id);
+      await restoreStock(conn, deal);   // the quantity goes back on sale
+    }
     await conn.commit();
 
     res.json({ success: true, message: `Deal is now ${status}`, status });

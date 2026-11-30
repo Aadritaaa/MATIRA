@@ -106,12 +106,12 @@
     <script src="/js/auth.js"></script>
     <script>
         // Update nav links if already logged in
-        document.addEventListener('DOMContentLoaded', () => {
+        document.addEventListener('DOMContentLoaded', async () => {
             const user = Auth.getUser();
             if (user && Auth.getToken()) {
                 const navLinks = document.getElementById('navLinks');
                 if (navLinks) {
-                    const dashboardLink = Auth.homeFor(user.role);
+                    const dashboardLink = await Auth.resolveHome(user.role);
                     const safeName = String(user.full_name || '').replace(/[&<>"']/g, c =>
                         ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
                     navLinks.innerHTML = `

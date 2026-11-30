@@ -356,10 +356,12 @@ const getIncomingRequests = async (req, res, next) => {
                 u.full_name AS buyer_name,
                 u.phone AS buyer_phone,
                 u.email AS buyer_email,
-                u.district AS buyer_district
+                u.district AS buyer_district,
+                d.id AS deal_id
              FROM purchase_requests pr
              JOIN products p ON pr.product_id = p.id
              JOIN users u ON pr.buyer_id = u.id
+             LEFT JOIN deals d ON d.request_id = pr.id
              WHERE pr.seller_id = ?
              ORDER BY pr.created_at DESC`,
             [sellerId]
@@ -388,6 +390,7 @@ const updateRequestStatus = async (req, res, next) => {
             message: `Purchase request marked as "${result.status}".`,
             request_id: req.params.id,
             status: result.status,
+            request_status: result.request_status,
             deal_id: result.deal_id
         });
     } catch (error) {
@@ -472,7 +475,7 @@ const getSellerMetrics = async (req, res, next) => {
             `SELECT 
                 COUNT(*) AS total_deals,
                 COALESCE(SUM(total_amount), 0) AS total_sales_volume
-             FROM deals WHERE seller_id = ? AND status IN ('agreed', 'paid', 'in_transit', 'completed')`,
+             FROM deals WHERE seller_id = ? AND status IN ('agreed', 'payment_pending', 'paid', 'in_transit', 'completed')`,
             [sellerId]
         );
 
