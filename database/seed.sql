@@ -31,8 +31,8 @@ INSERT INTO price_references (commodity_name, category_id, market_region, wholes
 ('Potato', 1, 'Rajshahi', 30.00, 38.00, 34.00, 'kg'),
 ('Potato', 1, 'Bogura', 28.00, 36.00, 32.00, 'kg'),
 ('Potato', 1, 'Dhaka', 34.00, 42.00, 38.00, 'kg'),
-('Onion', 4, 'Faridpur', 60.00, 75.00, 68.00, 'kg'),
-('Onion', 4, 'Dhaka', 70.00, 85.00, 78.00, 'kg'),
+('Onion', 1, 'Faridpur', 60.00, 75.00, 68.00, 'kg'),
+('Onion', 1, 'Dhaka', 70.00, 85.00, 78.00, 'kg'),
 ('Tomato', 1, 'Jashore', 40.00, 55.00, 48.00, 'kg'),
 ('Miniket Rice', 2, 'Dinajpur', 62.00, 70.00, 66.00, 'kg'),
 ('Miniket Rice', 2, 'Dhaka', 68.00, 76.00, 72.00, 'kg'),
@@ -45,4 +45,11 @@ INSERT INTO price_references (commodity_name, category_id, market_region, wholes
 ('Mustard Seed', 9, 'Sirajganj', 85.00, 105.00, 95.00, 'kg'),
 ('Raw Jute', 10, 'Faridpur', 70.00, 90.00, 80.00, 'kg'),
 ('Natural Honey', 11, 'Satkhira', 600.00, 850.00, 720.00, 'kg')
-ON DUPLICATE KEY UPDATE wholesale_avg_price=VALUES(wholesale_avg_price), category_id=VALUES(category_id);
+-- Re-running the seed updates these rows instead of duplicating them
+-- (unique key on commodity_name + market_region)
+ON DUPLICATE KEY UPDATE
+    category_id = VALUES(category_id),
+    wholesale_min_price = VALUES(wholesale_min_price),
+    wholesale_max_price = VALUES(wholesale_max_price),
+    wholesale_avg_price = VALUES(wholesale_avg_price),
+    unit = VALUES(unit);

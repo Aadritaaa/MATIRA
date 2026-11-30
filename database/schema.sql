@@ -62,7 +62,7 @@ CREATE TABLE IF NOT EXISTS purchase_requests (
     delivery_location VARCHAR(255) NOT NULL,
     delivery_deadline DATE,
     notes TEXT,
-    status ENUM('pending', 'under_review', 'accepted', 'rejected', 'countered', 'converted') NOT NULL DEFAULT 'pending',
+    status ENUM('pending', 'under_review', 'accepted', 'rejected', 'countered', 'converted', 'cancelled') NOT NULL DEFAULT 'pending',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
@@ -100,6 +100,7 @@ CREATE TABLE IF NOT EXISTS price_references (
     wholesale_avg_price DECIMAL(10, 2) NOT NULL,
     unit VARCHAR(20) NOT NULL DEFAULT 'kg',
     last_updated TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_commodity_region (commodity_name, market_region),
     FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 

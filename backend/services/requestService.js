@@ -2,63 +2,54 @@
  * Seller-side purchase request handling, shared by the seller dashboard API
  * (sellerController) and the USSD simulator (ussdService) so both behave the same.
  *
- * Behaviour is unchanged from the original sellerController code:
- * accepting a request creates an "agreed" deal if one does not exist yet.
+ * Accepting a request turns it into a deal through dealService (the single
+ * place deals are created), so the request ends up "converted".
  */
 const db = require('../config/db');
+const ServiceError = require('./ServiceError');
+const { convertRequestToDeal } = require('./dealService');
 
 const VALID_STATUSES = ['pending', 'under_review', 'accepted', 'rejected', 'countered'];
-
-class RequestError extends Error {
-    constructor(statusCode, message) {
-        super(message);
-        this.statusCode = statusCode;
-    }
-}
+// Once a request is a deal, cancelled by the buyer, or rejected, the seller can't change it here
+const LOCKED_STATUSES = ['converted', 'cancelled', 'rejected'];
 
 /**
- * @returns {Promise<{ request_id, status, deal_id: number|null }>}
- * @throws {RequestError} 400 bad status, 404 not found / not owned by this seller
+ * @returns {Promise<{ request_id, status, request_status, deal_id: number|null }>}
+ *   status is the action asked for, request_status what is stored
+ *   ("converted" after an accept).
+ * @throws {ServiceError} 400 bad status, 404 not found / not owned, 409 not open / no stock
  */
 async function setRequestStatus(sellerId, requestId, status) {
     if (!status || !VALID_STATUSES.includes(status)) {
-        throw new RequestError(400, `Invalid status. Must be one of: [${VALID_STATUSES.join(', ')}]`);
+        throw new ServiceError(400, `Invalid status. Must be one of: [${VALID_STATUSES.join(', ')}]`);
     }
 
-    // Fetch request and verify seller ownership
-    const [requests] = await db.query(
-        `SELECT pr.*, p.quantity AS current_stock, p.title AS product_title
-         FROM purchase_requests pr
-         JOIN products p ON pr.product_id = p.id
-         WHERE pr.id = ? AND pr.seller_id = ?`,
-        [requestId, sellerId]
-    );
-    if (requests.length === 0) {
-        throw new RequestError(404, 'Purchase request not found or you do not have permission to manage it.');
-    }
-    const request = requests[0];
-
-    await db.query('UPDATE purchase_requests SET status = ? WHERE id = ?', [status, requestId]);
-
-    // If accepted, create a deal record for seamless workflow
-    let dealId = null;
     if (status === 'accepted') {
-        const [existingDeal] = await db.query('SELECT id FROM deals WHERE request_id = ?', [requestId]);
-        if (existingDeal.length === 0) {
-            const [ins] = await db.query(
-                `INSERT INTO deals
-                 (request_id, product_id, buyer_id, seller_id, agreed_quantity, agreed_price_per_unit, total_amount, status)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, 'agreed')`,
-                [requestId, request.product_id, request.buyer_id, sellerId,
-                 request.requested_quantity, request.offered_price_per_unit, request.total_price]
-            );
-            dealId = ins.insertId;
-        } else {
-            dealId = existingDeal[0].id;
+        const conn = await db.getConnection();
+        try {
+            await conn.beginTransaction();
+            const deal = await convertRequestToDeal(conn, requestId, { sellerId });
+            await conn.commit();
+            return { request_id: Number(requestId), status, request_status: 'converted', deal_id: deal.deal_id };
+        } catch (err) {
+            await conn.rollback();
+            throw err;
+        } finally {
+            conn.release();
         }
     }
 
-    return { request_id: Number(requestId), status, deal_id: dealId };
+    const [requests] = await db.query(
+        'SELECT id, status FROM purchase_requests WHERE id = ? AND seller_id = ?', [requestId, sellerId]);
+    if (requests.length === 0) {
+        throw new ServiceError(404, 'Purchase request not found or you do not have permission to manage it.');
+    }
+    if (LOCKED_STATUSES.includes(requests[0].status)) {
+        throw new ServiceError(409, `This request is already ${requests[0].status}`);
+    }
+
+    await db.query('UPDATE purchase_requests SET status = ? WHERE id = ?', [status, requestId]);
+    return { request_id: Number(requestId), status, request_status: status, deal_id: null };
 }
 
-module.exports = { setRequestStatus, RequestError, VALID_STATUSES };
+module.exports = { setRequestStatus, RequestError: ServiceError, VALID_STATUSES };

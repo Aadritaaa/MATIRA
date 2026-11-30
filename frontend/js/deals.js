@@ -159,9 +159,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (!Deals.user) return;
 
   Deals.updateChrome();
-  document.getElementById('dealBack').href =
-    Deals.user.role === 'farmer' ? '/pages/seller-dashboard.html'
-      : Deals.user.role === 'admin' ? '/pages/admin-dashboard.html' : '/pages/index.html';
+  document.getElementById('dealBack').href = await Auth.resolveHome(Deals.user.role);
   document.getElementById('logoutBtn').addEventListener('click', () => Auth.logout());
 
   Deals.dealId = new URLSearchParams(window.location.search).get('id');

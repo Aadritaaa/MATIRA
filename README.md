@@ -69,11 +69,12 @@ npm start
 ## 🧩 Step 5 — Payment, USSD & Admin (integration features)
 
 ### Upgrading an existing database
-If your database was created before Step 5, run the migration once:
+If your database was created earlier, run the migrations you have not run yet, in order:
 ```bash
 mysql -u root < database/migrations/001_step5_ussd_sessions.sql
+mysql -u root < database/migrations/002_integration_prep.sql
 ```
-(A fresh install from `schema.sql` already includes it.)
+(A fresh install from `schema.sql` + `seed.sql` already includes them.)
 
 ### Create an admin account
 Admins cannot register through the website. Create one from the terminal:
@@ -114,5 +115,12 @@ The simulator trusts the phone number it is given, so it is for demos only.
 | GET | `/api/admin/transactions` |
 | POST / PUT / DELETE | `/api/admin/reference-prices[/:id]` |
 
+### How a request becomes a deal
+There is one place in the code that does this: `backend/services/dealService.js`.
+The seller's **Accept** button, USSD accept and `POST /api/deals` all use it:
+* the request becomes `converted` and the deal is created (`agreed`, or `negotiating` if the seller changed quantity/price)
+* the quantity is taken out of the product's stock (`sold_out` at 0), and a cancelled deal puts it back
+* any AI price assessment of the request is linked to the deal
+
 ### Tests
-With the server running: `npm run test:step5`
+With the server running: `npm run test:step5` and `npm run test:integration`
