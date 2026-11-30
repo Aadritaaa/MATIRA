@@ -409,6 +409,11 @@ async function loadSalesHistory() {
     }
 }
 
+const PAYMENT_METHOD_LABELS = {
+    mfs_bkash: 'bKash', mfs_nagad: 'Nagad', bank_transfer: 'Bank transfer',
+    cash_on_delivery: 'Cash on delivery', escrow: 'Escrow'
+};
+
 /**
  * Render Sales History Table
  */
@@ -429,13 +434,16 @@ function renderSalesHistory(history) {
 
     const rows = history.map(h => `
         <tr>
-            <td><strong>Deal #${h.deal_id}</strong></td>
+            <td><a href="/pages/deal-details.html?id=${h.deal_id}"><strong>Deal #${h.deal_id}</strong></a></td>
             <td>🌾 ${escapeHtml(h.product_title)}</td>
             <td>${escapeHtml(h.buyer_name)} (${escapeHtml(h.buyer_district)})</td>
             <td>${Number(h.agreed_quantity).toLocaleString()} ${escapeHtml(h.product_unit)}</td>
             <td>৳${Number(h.agreed_price_per_unit).toFixed(2)}</td>
             <td><strong style="color: var(--primary-color);">৳${Number(h.total_amount).toLocaleString()}</strong></td>
             <td><span class="badge badge-${h.deal_status === 'agreed' || h.deal_status === 'completed' ? 'available' : 'buyer'}">${h.deal_status}</span></td>
+            <td>${h.payment_status
+                ? `${escapeHtml(PAYMENT_METHOD_LABELS[h.payment_method] || h.payment_method)}<br><small>${escapeHtml(h.payment_status.replace('_', ' '))}</small>`
+                : '<span style="color: var(--text-muted);">—</span>'}</td>
             <td>${new Date(h.deal_date).toLocaleDateString()}</td>
         </tr>
     `).join('');
@@ -452,6 +460,7 @@ function renderSalesHistory(history) {
                         <th>Agreed Price</th>
                         <th>Total Value</th>
                         <th>Deal Status</th>
+                        <th>Payment</th>
                         <th>Date</th>
                     </tr>
                 </thead>

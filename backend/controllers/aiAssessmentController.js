@@ -155,3 +155,6 @@ exports.getReferencePrices = async (req, res, next) => {
 
 // Exported so dealController can translate stored ratings back to labels
 exports.DB_TO_RATING = DB_TO_RATING;
+// Exported so the USSD simulator (Step 5) can show the same advisory on a feature phone
+exports.findReference = findReference;
+exports.assessWithUnits = assessWithUnits;

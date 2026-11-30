@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment — MATIRA</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/step5.css">
+</head>
+<body>
+    <nav class="navbar">
+        <a href="/pages/index.html" class="nav-brand">
+            <span class="logo-icon">🌾</span>
+            <div>
+                <span data-i18n="brand.title">MATIRA</span>
+                <span class="subtext" data-i18n="pay.page_title">Payment</span>
+            </div>
+        </a>
+        <div style="display: flex; align-items: center; gap: 14px;">
+            <div id="navLangContainer"></div>
+            <div class="nav-user">
+                <button id="logoutBtn" class="btn btn-secondary btn-sm" data-i18n="nav.logout">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container pay-container">
+        <div class="deal-top"><a id="backToDeal" href="#">← <span data-i18n="pay.back_to_deal">Back to deal</span></a></div>
+        <div class="alert alert-info pay-sim-note" data-i18n="pay.simulation_note">This is a simulation. No real money is moved.</div>
+        <div id="payError" class="alert alert-danger" style="display: none;"></div>
+        <div id="payRoot"><p class="pay-muted">Loading…</p></div>
+    </div>
+
+    <script src="/js/i18n.js"></script>
+    <script src="/js/deals-i18n.js"></script>
+    <script src="/js/payment-ui.js"></script>
+    <script src="/js/api.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/payment.js"></script>
+</body>
+</html>

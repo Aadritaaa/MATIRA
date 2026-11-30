@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard — MATIRA</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/step5.css">
+</head>
+<body>
+    <nav class="navbar">
+        <a href="/pages/index.html" class="nav-brand">
+            <span class="logo-icon">🌾</span>
+            <div>
+                <span data-i18n="brand.title">MATIRA</span>
+                <span class="subtext" data-i18n="admin.portal">Administrator</span>
+            </div>
+        </a>
+        <div style="display: flex; align-items: center; gap: 14px;">
+            <div id="navLangContainer"></div>
+            <div class="nav-user">
+                <span class="user-badge" data-i18n="admin.role">Admin</span>
+                <button id="logoutBtn" class="btn btn-secondary btn-sm" data-i18n="nav.logout">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="dashboard-hero">
+            <div>
+                <h1 data-i18n="admin.title">MATIRA Admin Dashboard</h1>
+                <p><span data-i18n="admin.welcome">Welcome,</span> <strong id="adminName">Admin</strong></p>
+            </div>
+            <div>
+                <a href="/pages/ussd-simulator.html" class="btn btn-secondary btn-sm" data-i18n="admin.open_ussd">Open USSD simulator</a>
+            </div>
+        </div>
+
+        <div id="adminError" class="alert alert-danger" style="display: none;"></div>
+
+        <div class="kpi-grid admin-kpis" id="kpiGrid"></div>
+
+        <div class="tab-navigation">
+            <button class="tab-btn active" data-tab="tab-overview"><span data-i18n="admin.tab_overview">📊 Overview</span></button>
+            <button class="tab-btn" data-tab="tab-deals"><span data-i18n="admin.tab_deals">🤝 Deals</span></button>
+            <button class="tab-btn" data-tab="tab-payments"><span data-i18n="admin.tab_payments">💳 Payments</span></button>
+            <button class="tab-btn" data-tab="tab-users"><span data-i18n="admin.tab_users">👥 Users</span></button>
+            <button class="tab-btn" data-tab="tab-prices"><span data-i18n="admin.tab_prices">🏷️ Reference Prices</span></button>
+        </div>
+
+        <div class="tab-pane active" id="tab-overview">
+            <div class="admin-breakdowns" id="overviewRoot"></div>
+        </div>
+
+        <div class="tab-pane" id="tab-deals">
+            <div class="card">
+                <div class="card-header">
+                    <div><h2 data-i18n="admin.deals_title">All deals</h2></div>
+                    <select id="dealStatusFilter" style="width: auto;"></select>
+                </div>
+                <div id="dealsRoot"></div>
+            </div>
+        </div>
+
+        <div class="tab-pane" id="tab-payments">
+            <div class="card">
+                <div class="card-header"><div><h2 data-i18n="admin.payments_title">Payment transactions</h2>
+                    <p data-i18n="pay.simulation_note">This is a simulation. No real money is moved.</p></div></div>
+                <div id="paymentsRoot"></div>
+            </div>
+        </div>
+
+        <div class="tab-pane" id="tab-users">
+            <div class="card">
+                <div class="card-header"><div><h2 data-i18n="admin.users_title">Registered users</h2></div></div>
+                <div class="toolbar">
+                    <div class="search-box"><input type="text" id="userSearch" data-i18n-placeholder="admin.search_users" placeholder="Search name, phone, email or district"></div>
+                    <select id="userRoleFilter" style="width: auto;">
+                        <option value="" data-i18n="admin.all_roles">All roles</option>
+                        <option value="farmer" data-i18n="deal.role.farmer">Farmer</option>
+                        <option value="buyer" data-i18n="deal.role.buyer">Buyer</option>
+                        <option value="admin" data-i18n="deal.role.admin">Admin</option>
+                    </select>
+                </div>
+                <div id="usersRoot"></div>
+            </div>
+        </div>
+
+        <div class="tab-pane" id="tab-prices">
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h2 data-i18n="admin.prices_title">Market reference prices</h2>
+                        <p data-i18n="admin.prices_desc">The AI price advisory compares offers with these wholesale prices.</p>
+                    </div>
+                    <button class="btn btn-primary btn-sm" id="addPriceBtn" data-i18n="admin.add_price">+ Add price</button>
+                </div>
+                <div id="pricesRoot"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add / edit reference price -->
+    <div class="modal-overlay" id="priceModal">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3 id="priceModalTitle">Reference price</h3>
+                <button class="modal-close" type="button" data-close>&times;</button>
+            </div>
+            <div id="priceAlert" class="alert alert-danger" style="display: none;"></div>
+            <form id="priceForm">
+                <input type="hidden" id="price_id">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="price_commodity" data-i18n="admin.f_commodity">Commodity *</label>
+                        <input type="text" id="price_commodity" maxlength="100" required placeholder="e.g. Potato">
+                    </div>
+                    <div class="form-group">
+                        <label for="price_category" data-i18n="admin.f_category">Category *</label>
+                        <select id="price_category" required></select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="price_region" data-i18n="admin.f_region">Market region (district) *</label>
+                        <select id="price_region" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="price_unit" data-i18n="admin.f_unit">Unit *</label>
+                        <select id="price_unit" required>
+                            <option value="kg">kg</option><option value="gram">gram</option>
+                            <option value="quintal">quintal</option><option value="maund">maund</option>
+                            <option value="ton">ton</option><option value="liter">liter</option>
+                            <option value="ml">ml</option><option value="piece">piece</option>
+                            <option value="dozen">dozen</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row admin-three">
+                    <div class="form-group">
+                        <label for="price_min" data-i18n="admin.f_min">Min price (৳) *</label>
+                        <input type="number" id="price_min" min="0.01" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="price_avg" data-i18n="admin.f_avg">Average (৳) *</label>
+                        <input type="number" id="price_avg" min="0.01" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="price_max" data-i18n="admin.f_max">Max price (৳) *</label>
+                        <input type="number" id="price_max" min="0.01" step="0.01" required>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                    <button type="button" class="btn btn-secondary" data-close data-i18n="pay.cancel_btn">Cancel</button>
+                    <button type="submit" class="btn btn-primary" data-i18n="admin.save">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/i18n.js"></script>
+    <script src="/js/deals-i18n.js"></script>
+    <script src="/js/payment-ui.js"></script>
+    <script src="/js/districts.js"></script>
+    <script src="/js/api.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/admin.js"></script>
+</body>
+</html>

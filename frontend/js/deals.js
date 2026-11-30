@@ -3,14 +3,15 @@
  * Uses shared API (api.js), Auth (auth.js) and i18n (i18n.js).
  */
 const Deals = {
-  STEPS: ['negotiating', 'agreed', 'in_transit', 'completed'],
+  STEPS: ['negotiating', 'agreed', 'payment_pending', 'paid', 'in_transit', 'completed'],
   DEFAULT_LABELS: {
     negotiating: 'Negotiating', agreed: 'Agreed', payment_pending: 'Payment pending',
     paid: 'Paid', in_transit: 'In transit', completed: 'Completed', cancelled: 'Cancelled',
   },
   // Mirrors the server rules (the server is still the authority)
+  // payment_pending / paid are set by the payments API (payment.html), not by these buttons
   WHO_CAN_SET: {
-    agreed: ['buyer', 'seller'], in_transit: ['seller'],
+    agreed: ['buyer', 'seller'], payment_pending: [], paid: [], in_transit: ['seller'],
     completed: ['buyer'], cancelled: ['buyer', 'seller'],
   },
   user: null,
@@ -82,6 +83,31 @@ const Deals = {
     }).join(' ');
   },
 
+  // Payment block (Step 5): shows the latest payment and the buyer's "Pay now" link
+  renderPayment(res) {
+    if (typeof PaymentUI === 'undefined') return '';
+    const d = res.deal, p = res.payment, role = res.your_role;
+    const T = (k, f) => this.T(k, f);
+    const payUrl = `/pages/payment.html?deal=${d.id}`;
+    const onlinePending = p && p.payment_method !== 'cash_on_delivery' && p.payment_status === 'pending';
+    let note = '';
+
+    if (role === 'buyer' && d.status === 'agreed') {
+      note = `<a class="deal-btn" href="${payUrl}" style="display:inline-block;text-decoration:none;">${T('pay.pay_now', 'Pay now')}</a>`;
+    } else if (role === 'buyer' && d.status === 'payment_pending' && onlinePending) {
+      note = `<a class="deal-btn" href="${payUrl}" style="display:inline-block;text-decoration:none;">${T('pay.complete_payment', 'Complete payment')}</a>`;
+    } else if (role === 'seller' && d.status === 'payment_pending') {
+      note = `<p class="deal-muted">${onlinePending
+        ? T('pay.waiting_buyer', "Waiting for the buyer's payment.")
+        : T('pay.cod_ship_note', 'The buyer chose cash on delivery. You can ship the order now.')}</p>`;
+    } else if (p && p.payment_status === 'escrow_held') {
+      note = `<p class="deal-muted">${T('pay.escrow_note', 'MATIRA holds the money until the buyer confirms delivery, then it is released to the seller.')}</p>`;
+    }
+
+    if (!p && !note) return '';
+    return `<div class="deal-payment"><h3>${T('pay.section', 'Payment')}</h3>${PaymentUI.renderSummary(p)}${note}</div>`;
+  },
+
   render(res, assessment) {
     const d = res.deal;
     const T = (k, f) => this.T(k, f);
@@ -109,6 +135,7 @@ const Deals = {
           <h3>${T('deal.progress', 'Progress')}</h3>
           ${this.renderTimeline(d.status)}
           <div class="deal-actions">${this.renderActions(res)}</div>
+          ${this.renderPayment(res)}
         </section>
 
         <section class="deal-card deal-wide">${AIAssessment.render(assessment)}</section>
@@ -133,7 +160,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   Deals.updateChrome();
   document.getElementById('dealBack').href =
-    Deals.user.role === 'farmer' ? '/pages/seller-dashboard.html' : '/pages/index.html';
+    Deals.user.role === 'farmer' ? '/pages/seller-dashboard.html'
+      : Deals.user.role === 'admin' ? '/pages/admin-dashboard.html' : '/pages/index.html';
   document.getElementById('logoutBtn').addEventListener('click', () => Auth.logout());
 
   Deals.dealId = new URLSearchParams(window.location.search).get('id');

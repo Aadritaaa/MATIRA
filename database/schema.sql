@@ -133,3 +133,15 @@ CREATE TABLE IF NOT EXISTS transactions (
     FOREIGN KEY (payer_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (payee_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
+
+-- 9. USSD Sessions Table (Step 5: USSD simulator log, one row per dial session)
+CREATE TABLE IF NOT EXISTS ussd_sessions (
+    session_id VARCHAR(64) PRIMARY KEY,
+    phone_number VARCHAR(20) NOT NULL,
+    user_id INT NULL,
+    current_step VARCHAR(50) NOT NULL DEFAULT 'lang',
+    session_data TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
