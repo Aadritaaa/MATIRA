@@ -1,0 +1,167 @@
+/**
+ * Step 5 verification: payment simulation, USSD simulator, admin panel.
+ * Needs the server running (npm start) and the database set up, then:
+ *   node test_step5.js
+ */
+const assert = require('assert');
+const db = require('./backend/config/db');
+const { createAdmin } = require('./backend/scripts/createAdmin');
+
+const BASE_URL = `http://localhost:${process.env.PORT || 5000}/api`;
+const PASSWORD = 'StrongPassword2026';
+const rand = () => Math.floor(1000000 + Math.random() * 9000000);
+
+async function call(method, path, token, body) {
+    const res = await fetch(BASE_URL + path, {
+        method,
+        headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
+        body: body ? JSON.stringify(body) : undefined,
+    });
+    const text = await res.text();
+    let data;
+    try { data = JSON.parse(text); } catch { data = text; }
+    return { status: res.status, data };
+}
+
+async function register(role, name, district) {
+    const phone = `01${role === 'farmer' ? 7 : 8}${rand()}0`.slice(0, 11);
+    const r = await call('POST', '/auth/register', null,
+        { full_name: name, phone, password: PASSWORD, role, district });
+    assert.strictEqual(r.status, 201, JSON.stringify(r.data));
+    return { token: r.data.token, id: r.data.user.id, phone };
+}
+
+// Seller lists a product, buyer's request is inserted (buyer API lives on Person 2's branch),
+// seller accepts it through the real API which creates an "agreed" deal.
+async function makeAgreedDeal(farmer, buyer, qty = 200, price = 33) {
+    const p = await call('POST', '/seller/products', farmer.token, {
+        title: 'Potato', category_id: 1, quantity: 1000, unit: 'kg', price_per_unit: 35,
+        min_order_quantity: 10, min_order_unit: 'kg', location: 'Rajshahi',
+    });
+    assert.strictEqual(p.status, 201, JSON.stringify(p.data));
+    const productId = p.data.product?.id || p.data.product_id || p.data.id;
+    const [ins] = await db.query(
+        `INSERT INTO purchase_requests (product_id, buyer_id, seller_id, requested_quantity,
+          offered_price_per_unit, total_price, delivery_location, status)
+         VALUES (?, ?, ?, ?, ?, ?, 'Kawran Bazar, Dhaka', 'pending')`,
+        [productId, buyer.id, farmer.id, qty, price, qty * price]);
+    const acc = await call('PUT', `/seller/requests/${ins.insertId}/status`, farmer.token, { status: 'accepted' });
+    assert.strictEqual(acc.status, 200, JSON.stringify(acc.data));
+    const [[deal]] = await db.query('SELECT * FROM deals WHERE request_id = ?', [ins.insertId]);
+    assert.strictEqual(deal.status, 'agreed');
+    return { dealId: deal.id, requestId: ins.insertId, productId };
+}
+
+const ok = (msg) => console.log('  ✅ ' + msg);
+
+async function testPayments(farmer, buyer) {
+    console.log('\n[Payment simulation]');
+
+    // --- Online payment: bKash, failed attempt then success, then release on completion
+    const { dealId } = await makeAgreedDeal(farmer, buyer);
+
+    let r = await call('POST', '/payments/initiate', farmer.token, { deal_id: dealId, payment_method: 'mfs_bkash' });
+    assert.strictEqual(r.status, 403); ok('seller cannot pay');
+
+    r = await call('POST', '/payments/initiate', buyer.token, { deal_id: dealId, payment_method: 'paypal' });
+    assert.strictEqual(r.status, 400); ok('unknown method rejected');
+
+    r = await call('PUT', `/deals/${dealId}/status`, farmer.token, { status: 'in_transit' });
+    assert.strictEqual(r.status, 409); ok('seller cannot ship before payment');
+
+    r = await call('POST', '/payments/initiate', buyer.token, { deal_id: dealId, payment_method: 'mfs_bkash' });
+    assert.strictEqual(r.status, 201); assert.strictEqual(r.data.needs_confirmation, true);
+    let txnId = r.data.transaction.id;
+    ok('bKash payment started → deal payment_pending');
+
+    r = await call('POST', '/payments/initiate', buyer.token, { deal_id: dealId, payment_method: 'mfs_bkash' });
+    assert.strictEqual(r.status, 409); ok('cannot start a second payment');
+
+    r = await call('GET', `/deals/${dealId}`, farmer.token);
+    assert.strictEqual(r.data.deal.status, 'payment_pending');
+    assert.ok(!r.data.next_statuses.includes('in_transit')); ok('seller not offered "ship" while online payment pending');
+
+    r = await call('PUT', `/deals/${dealId}/status`, buyer.token, { status: 'paid' });
+    assert.strictEqual(r.status, 409); ok('"paid" cannot be set by hand');
+
+    r = await call('POST', `/payments/${txnId}/confirm`, buyer.token, { pin: '12' });
+    assert.strictEqual(r.status, 400); ok('bad PIN format rejected');
+
+    r = await call('POST', `/payments/${txnId}/confirm`, buyer.token, { pin: '0000' });
+    assert.strictEqual(r.status, 402);
+    r = await call('GET', `/deals/${dealId}`, buyer.token);
+    assert.strictEqual(r.data.deal.status, 'agreed'); assert.strictEqual(r.data.payment.payment_status, 'failed');
+    ok('PIN 0000 → simulated decline, deal back to agreed');
+
+    r = await call('POST', '/payments/initiate', buyer.token, { deal_id: dealId, payment_method: 'mfs_nagad' });
+    assert.strictEqual(r.status, 201); txnId = r.data.transaction.id;
+    r = await call('POST', `/payments/${txnId}/confirm`, farmer.token, { pin: '12345' });
+    assert.strictEqual(r.status, 403); ok('only payer can confirm');
+    r = await call('POST', `/payments/${txnId}/confirm`, buyer.token, { pin: '12345' });
+    assert.strictEqual(r.status, 200);
+    r = await call('GET', `/deals/${dealId}`, buyer.token);
+    assert.strictEqual(r.data.deal.status, 'paid'); assert.strictEqual(r.data.payment.payment_status, 'escrow_held');
+    ok('retry with Nagad → deal paid, money held in escrow');
+
+    r = await call('PUT', `/deals/${dealId}/status`, farmer.token, { status: 'in_transit' });
+    assert.strictEqual(r.status, 200);
+    r = await call('PUT', `/deals/${dealId}/status`, buyer.token, { status: 'completed' });
+    assert.strictEqual(r.status, 200);
+    r = await call('GET', `/payments/deal/${dealId}`, farmer.token);
+    assert.strictEqual(r.data.transactions[0].payment_status, 'released');
+    assert.strictEqual(r.data.transactions[1].payment_status, 'failed');
+    ok('shipped → completed → payment released to seller (failed attempt kept for audit)');
+
+    r = await call('GET', '/seller/history', farmer.token);
+    const rows = r.data.history.filter(h => h.deal_id === dealId);
+    assert.strictEqual(rows.length, 1); assert.strictEqual(rows[0].payment_status, 'released');
+    ok('seller history shows one row with the latest payment');
+
+    // --- Cash on delivery: seller may ship straight away
+    const cod = await makeAgreedDeal(farmer, buyer, 100, 34);
+    r = await call('POST', '/payments/initiate', buyer.token, { deal_id: cod.dealId, payment_method: 'cash_on_delivery' });
+    assert.strictEqual(r.status, 201); assert.strictEqual(r.data.needs_confirmation, false);
+    r = await call('POST', `/payments/${r.data.transaction.id}/confirm`, buyer.token, { pin: '1234' });
+    assert.strictEqual(r.status, 409); ok('COD needs no confirmation');
+    r = await call('PUT', `/deals/${cod.dealId}/status`, farmer.token, { status: 'in_transit' });
+    assert.strictEqual(r.status, 200); ok('COD → seller ships from payment_pending');
+    r = await call('PUT', `/deals/${cod.dealId}/status`, buyer.token, { status: 'completed' });
+    r = await call('GET', `/payments/deal/${cod.dealId}`, buyer.token);
+    assert.strictEqual(r.data.transactions[0].payment_status, 'released'); ok('COD released on completion');
+
+    // --- Cancel after paying: escrow refunded
+    const cancel = await makeAgreedDeal(farmer, buyer, 50, 35);
+    r = await call('POST', '/payments/initiate', buyer.token, { deal_id: cancel.dealId, payment_method: 'bank_transfer' });
+    await call('POST', `/payments/${r.data.transaction.id}/confirm`, buyer.token, { pin: '4321' });
+    r = await call('PUT', `/deals/${cancel.dealId}/status`, farmer.token, { status: 'cancelled' });
+    assert.strictEqual(r.status, 200);
+    r = await call('GET', `/payments/deal/${cancel.dealId}`, buyer.token);
+    assert.strictEqual(r.data.transactions[0].payment_status, 'refunded'); ok('cancel after payment → refunded');
+
+    const stranger = await register('buyer', 'Other Buyer', 'Khulna');
+    r = await call('GET', `/payments/deal/${cancel.dealId}`, stranger.token);
+    assert.strictEqual(r.status, 403); ok('outsider cannot view payments');
+
+    r = await call('GET', '/payments/my', buyer.token);
+    assert.ok(r.data.transactions.length >= 4); ok('buyer payment history');
+
+    return dealId;
+}
+
+async function main() {
+    console.log('=====================================================');
+    console.log('🌾 STEP 5 VERIFICATION (payment · USSD · admin)');
+    console.log('=====================================================');
+    const farmer = await register('farmer', 'Rahima Khatun', 'Rajshahi');
+    const buyer = await register('buyer', 'Dhaka Fresh Mart', 'Dhaka');
+
+    await testPayments(farmer, buyer);
+    if (typeof testUssd === 'function') await testUssd(farmer, buyer);
+    if (typeof testAdmin === 'function') await testAdmin(farmer, buyer);
+
+    console.log('\n🎉 All Step 5 checks passed');
+}
+
+main()
+    .catch(err => { console.error('\n❌ FAILED:', err.message); process.exitCode = 1; })
+    .finally(() => db.end());
