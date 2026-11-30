@@ -1,4 +1,5 @@
 const db = require('../config/db');
+const { setRequestStatus, RequestError } = require('../services/requestService');
 
 /**
  * Add a new product (Farmer only)
@@ -380,74 +381,19 @@ const getIncomingRequests = async (req, res, next) => {
  */
 const updateRequestStatus = async (req, res, next) => {
     try {
-        const sellerId = req.user.id;
-        const requestId = req.params.id;
-        const { status } = req.body;
-
-        const validStatuses = ['pending', 'under_review', 'accepted', 'rejected', 'countered'];
-        if (!status || !validStatuses.includes(status)) {
-            return res.status(400).json({
-                success: false,
-                message: `Invalid status. Must be one of: [${validStatuses.join(', ')}]`
-            });
-        }
-
-        // Fetch request and verify seller ownership
-        const [requests] = await db.query(
-            `SELECT pr.*, p.quantity AS current_stock, p.title AS product_title 
-             FROM purchase_requests pr
-             JOIN products p ON pr.product_id = p.id
-             WHERE pr.id = ? AND pr.seller_id = ?`,
-            [requestId, sellerId]
-        );
-
-        if (requests.length === 0) {
-            return res.status(404).json({
-                success: false,
-                message: 'Purchase request not found or you do not have permission to manage it.'
-            });
-        }
-
-        const request = requests[0];
-
-        // Update purchase request status
-        await db.query(
-            'UPDATE purchase_requests SET status = ? WHERE id = ?',
-            [status, requestId]
-        );
-
-        // If accepted, create or update a deal record for seamless workflow
-        if (status === 'accepted') {
-            const [existingDeal] = await db.query(
-                'SELECT id FROM deals WHERE request_id = ?',
-                [requestId]
-            );
-
-            if (existingDeal.length === 0) {
-                await db.query(
-                    `INSERT INTO deals 
-                     (request_id, product_id, buyer_id, seller_id, agreed_quantity, agreed_price_per_unit, total_amount, status)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, 'agreed')`,
-                    [
-                        requestId,
-                        request.product_id,
-                        request.buyer_id,
-                        sellerId,
-                        request.requested_quantity,
-                        request.offered_price_per_unit,
-                        request.total_price
-                    ]
-                );
-            }
-        }
-
+        // Logic lives in services/requestService.js so the USSD simulator can reuse it
+        const result = await setRequestStatus(req.user.id, req.params.id, req.body.status);
         return res.status(200).json({
             success: true,
-            message: `Purchase request marked as "${status}".`,
-            request_id: requestId,
-            status
+            message: `Purchase request marked as "${result.status}".`,
+            request_id: req.params.id,
+            status: result.status,
+            deal_id: result.deal_id
         });
     } catch (error) {
+        if (error instanceof RequestError) {
+            return res.status(error.statusCode).json({ success: false, message: error.message });
+        }
         next(error);
     }
 };
