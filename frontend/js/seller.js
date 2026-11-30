@@ -311,8 +311,8 @@ function renderIncomingRequests(requests) {
                         <div class="request-product-title">🌾 ${escapeHtml(r.product_title)}</div>
                         <div style="font-size: 0.8rem; color: var(--text-muted);">Request ID: #${r.id} • ${new Date(r.created_at).toLocaleDateString()}</div>
                     </div>
-                    <span class="badge ${r.status === 'accepted' ? 'badge-available' : (r.status === 'rejected' ? 'badge-sold_out' : 'badge-buyer')}">
-                        ${r.status}
+                    <span class="badge ${['accepted', 'converted'].includes(r.status) ? 'badge-available' : (['rejected', 'cancelled'].includes(r.status) ? 'badge-sold_out' : 'badge-buyer')}">
+                        ${r.status === 'converted' ? 'deal created' : r.status}
                     </span>
                 </div>
 
@@ -358,6 +358,12 @@ function renderIncomingRequests(requests) {
                             ❌ Decline
                         </button>
                     </div>
+                ` : r.deal_id ? `
+                    <div class="request-actions">
+                        <a class="btn btn-secondary btn-sm btn-block" href="/pages/deal-details.html?id=${r.deal_id}">
+                            🤝 View Deal #${r.deal_id}
+                        </a>
+                    </div>
                 ` : `
                     <div style="font-size: 0.85rem; text-align: center; color: var(--text-muted); font-style: italic;">
                         Status: ${r.status.toUpperCase()}
@@ -383,7 +389,10 @@ async function updateRequestStatus(requestId, status) {
     try {
         const res = await API.put(`/seller/requests/${requestId}/status`, { status });
         if (res.success) {
-            alert(res.message);
+            if (res.deal_id && confirm(`Deal #${res.deal_id} created. Open the deal now?`)) {
+                window.location.href = `/pages/deal-details.html?id=${res.deal_id}`;
+                return;
+            }
             await refreshDashboard();
         }
     } catch (err) {
