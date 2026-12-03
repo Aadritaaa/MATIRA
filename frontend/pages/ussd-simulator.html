@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>USSD Simulator — MATIRA</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/step5.css">
+</head>
+<body>
+    <nav class="navbar">
+        <a href="/pages/index.html" class="nav-brand">
+            <span class="logo-icon">🌾</span>
+            <div>
+                <span data-i18n="brand.title">MATIRA</span>
+                <span class="subtext" data-i18n="ussd.page_title">USSD Simulator</span>
+            </div>
+        </a>
+        <div style="display: flex; align-items: center; gap: 14px;">
+            <div id="navLangContainer"></div>
+            <a href="/pages/index.html" class="btn btn-secondary btn-sm" data-i18n="nav.home">Home</a>
+        </div>
+    </nav>
+
+    <div class="container ussd-layout">
+        <section class="ussd-info">
+            <h1 data-i18n="ussd.heading">MATIRA on any phone</h1>
+            <p data-i18n="ussd.intro">Farmers without a smartphone or internet can dial *123# to check market prices and answer buyers' purchase requests.</p>
+
+            <div class="card">
+                <div class="form-group">
+                    <label for="ussdPhone" data-i18n="ussd.phone_label">Phone number dialling</label>
+                    <input type="tel" id="ussdPhone" placeholder="01711000000" maxlength="14">
+                    <small class="pay-muted" data-i18n="ussd.phone_hint">Use the phone number of a registered farmer to see their products and requests.</small>
+                </div>
+                <h3 data-i18n="ussd.how_title">How to use</h3>
+                <ol class="ussd-steps">
+                    <li data-i18n="ussd.how_1">Type *123# on the keypad and press the green button.</li>
+                    <li data-i18n="ussd.how_2">Type the number of a menu option and press the green button to send.</li>
+                    <li data-i18n="ussd.how_3">Press the red button to end the session.</li>
+                </ol>
+                <p class="pay-muted" data-i18n="ussd.sim_note">Simulator for demonstration. A real telecom gateway would confirm the caller's number.</p>
+            </div>
+        </section>
+
+        <section class="ussd-phone" aria-label="Phone simulator">
+            <div class="ussd-speaker"></div>
+            <div class="ussd-screen" id="ussdScreen" aria-live="polite">
+                <div class="ussd-idle" id="ussdIdle">
+                    <div class="ussd-carrier">MATIRA Mobile</div>
+                    <div class="ussd-time" id="ussdClock"></div>
+                </div>
+                <div class="ussd-dialog" id="ussdDialog" hidden>
+                    <pre id="ussdText"></pre>
+                    <div class="ussd-reply" id="ussdReplyRow">
+                        <span id="ussdReply"></span><span class="ussd-caret"></span>
+                    </div>
+                </div>
+                <div class="ussd-dial" id="ussdDial"></div>
+            </div>
+            <div class="ussd-controls">
+                <button type="button" class="ussd-call" id="ussdCall" aria-label="Call / Send">📞</button>
+                <button type="button" class="ussd-del" id="ussdDel" aria-label="Delete">⌫</button>
+                <button type="button" class="ussd-end" id="ussdEnd" aria-label="End">✕</button>
+            </div>
+            <div class="ussd-keypad" id="ussdKeypad">
+                <button type="button" data-key="1">1</button>
+                <button type="button" data-key="2">2<small>ABC</small></button>
+                <button type="button" data-key="3">3<small>DEF</small></button>
+                <button type="button" data-key="4">4<small>GHI</small></button>
+                <button type="button" data-key="5">5<small>JKL</small></button>
+                <button type="button" data-key="6">6<small>MNO</small></button>
+                <button type="button" data-key="7">7<small>PQRS</small></button>
+                <button type="button" data-key="8">8<small>TUV</small></button>
+                <button type="button" data-key="9">9<small>WXYZ</small></button>
+                <button type="button" data-key="*">*</button>
+                <button type="button" data-key="0">0<small>+</small></button>
+                <button type="button" data-key="#">#</button>
+            </div>
+        </section>
+    </div>
+
+    <script src="/js/i18n.js"></script>
+    <script src="/js/api.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/ussd-simulator.js"></script>
+</body>
+</html>

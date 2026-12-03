@@ -73,6 +73,7 @@
             <div style="display: flex; gap: 16px; justify-content: center;">
                 <a href="/pages/register.html" class="btn btn-primary">Join as Farmer / Buyer</a>
                 <a href="/pages/login.html" class="btn btn-secondary">Sign In to Dashboard</a>
+                <a href="/pages/ussd-simulator.html" class="btn btn-outline">📱 No smartphone? Dial *123#</a>
             </div>
         </div>
 
@@ -105,14 +106,16 @@
     <script src="/js/auth.js"></script>
     <script>
         // Update nav links if already logged in
-        document.addEventListener('DOMContentLoaded', () => {
+        document.addEventListener('DOMContentLoaded', async () => {
             const user = Auth.getUser();
             if (user && Auth.getToken()) {
                 const navLinks = document.getElementById('navLinks');
                 if (navLinks) {
-                    const dashboardLink = user.role === 'farmer' ? '/pages/seller-dashboard.html' : '#';
+                    const dashboardLink = await Auth.resolveHome(user.role);
+                    const safeName = String(user.full_name || '').replace(/[&<>"']/g, c =>
+                        ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
                     navLinks.innerHTML = `
-                        <span class="user-badge">${user.full_name} (${user.role})</span>
+                        <span class="user-badge">${safeName} (${user.role})</span>
                         <a href="${dashboardLink}" class="btn btn-primary btn-sm">My Dashboard</a>
                         <button onclick="Auth.logout()" class="btn btn-secondary btn-sm">Logout</button>
                     `;
