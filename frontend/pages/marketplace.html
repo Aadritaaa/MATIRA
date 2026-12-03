@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Marketplace — MATIRA B2B Agriculture</title>
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/dashboard.css">
     <link rel="stylesheet" href="/css/marketplace.css">
+    <title>Marketplace — MATIRA B2B Agriculture</title>
 </head>
 <body data-page="marketplace">
     <nav class="navbar">
@@ -15,46 +15,47 @@
             <div><span>MATIRA</span><span class="subtext">B2B Agricultural Marketplace</span></div>
         </a>
         <div style="display: flex; align-items: center; gap: 14px;">
+            <div id="navLangContainer"></div>
             <div class="nav-links" id="navLinks"></div>
         </div>
     </nav>
 
     <div class="container">
-        <h1>🛒 Crop Marketplace</h1>
-        <p style="color:var(--text-muted);margin-bottom:20px">Buy directly from farmers and cooperatives across Bangladesh.</p>
+        <h1 data-i18n="b.market.title">🛒 Crop Marketplace</h1>
+        <p style="color:var(--text-muted);margin-bottom:20px" data-i18n="b.market.subtitle">Buy directly from farmers and cooperatives across Bangladesh.</p>
 
         <div class="market-layout">
             <aside class="card filter-panel">
-                <h3>Filters</h3>
+                <h3 data-i18n="b.filters">Filters</h3>
                 <div class="form-group">
-                    <label for="f_search">Search</label>
-                    <input type="text" id="f_search" placeholder="e.g. potato, rice…">
+                    <label for="f_search" data-i18n="b.search">Search</label>
+                    <input type="text" id="f_search" data-i18n-placeholder="b.search_ph" placeholder="e.g. potato, rice…">
                 </div>
                 <div class="form-group">
-                    <label for="f_category">Category</label>
-                    <select id="f_category"><option value="">All categories</option></select>
+                    <label for="f_category" data-i18n="b.category">Category</label>
+                    <select id="f_category"><option value="" data-i18n="b.all_categories">All categories</option></select>
                 </div>
                 <div class="form-group">
-                    <label for="f_location">Location</label>
+                    <label for="f_location" data-i18n="b.location">Location</label>
                     <select id="f_location"><option value="">All districts</option></select>
                 </div>
                 <div class="form-group">
-                    <label>Price per unit (৳)</label>
+                    <label data-i18n="b.price_range">Price per unit (৳)</label>
                     <div style="display:flex;gap:8px">
-                        <input type="number" id="f_min" min="0" placeholder="Min">
-                        <input type="number" id="f_max" min="0" placeholder="Max">
+                        <input type="number" id="f_min" min="0" data-i18n-placeholder="b.min" placeholder="Min">
+                        <input type="number" id="f_max" min="0" data-i18n-placeholder="b.max" placeholder="Max">
                     </div>
                 </div>
                 <div class="form-group">
-                    <label for="f_sort">Sort by</label>
+                    <label for="f_sort" data-i18n="b.sort">Sort by</label>
                     <select id="f_sort">
-                        <option value="newest">Newest first</option>
-                        <option value="price_asc">Price: low to high</option>
-                        <option value="price_desc">Price: high to low</option>
+                        <option value="newest" data-i18n="b.sort.newest">Newest first</option>
+                        <option value="price_asc" data-i18n="b.sort.price_asc">Price: low to high</option>
+                        <option value="price_desc" data-i18n="b.sort.price_desc">Price: high to low</option>
                     </select>
                 </div>
-                <button class="btn btn-primary btn-block" id="applyFilters">Apply Filters</button>
-                <button class="btn btn-secondary btn-block" id="clearFilters" style="margin-top:8px">Clear</button>
+                <button class="btn btn-primary btn-block" id="applyFilters" data-i18n="b.apply">Apply Filters</button>
+                <button class="btn btn-secondary btn-block" id="clearFilters" style="margin-top:8px" data-i18n="b.clear">Clear</button>
             </aside>
 
             <section>
@@ -66,8 +67,10 @@
     </div>
 
     <footer><p>&copy; 2026 MATIRA Project — CSE 3200 Software Development Project II</p></footer>
+    <script src="/js/i18n.js"></script>
     <script src="/js/api.js"></script>
     <script src="/js/auth.js"></script>
+    <script src="/js/buyer-i18n.js"></script>
     <script src="/js/districts.js"></script>
     <script src="/js/buyer.js"></script>
 </body>
