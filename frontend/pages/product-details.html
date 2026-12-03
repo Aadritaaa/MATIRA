@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Details — MATIRA</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/marketplace.css">
+</head>
+<body data-page="product-details">
+    <nav class="navbar">
+        <a href="/pages/index.html" class="nav-brand">
+            <span class="logo-icon">🌾</span>
+            <div><span>MATIRA</span><span class="subtext">B2B Agricultural Marketplace</span></div>
+        </a>
+        <div style="display: flex; align-items: center; gap: 14px;">
+            <div class="nav-links" id="navLinks"></div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <p style="margin-bottom:14px"><a href="/pages/marketplace.html">← Back to marketplace</a></p>
+        <div id="detailsContent"><div class="empty-state">Loading…</div></div>
+    </div>
+
+    <!-- Purchase request modal -->
+    <div class="modal-overlay" id="requestModal">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>📨 Purchase Request — <span id="rq_title"></span></h3>
+                <button class="modal-close" onclick="Buyer.closeModal('requestModal')">&times;</button>
+            </div>
+            <div id="rq_alert" style="display:none"></div>
+            <form id="requestForm">
+                <p id="rq_hint" style="color:var(--text-muted);font-size:.85rem;margin-bottom:12px"></p>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="rq_qty">Quantity (<span id="rq_unit"></span>) *</label>
+                        <input type="number" id="rq_qty" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="rq_price">Your offer per unit (৳) *</label>
+                        <input type="number" id="rq_price" step="0.01" min="0.01" required>
+                    </div>
+                </div>
+                <div class="total-preview">Total: <span id="rq_total">৳0</span></div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="rq_location">Delivery location *</label>
+                        <input type="text" id="rq_location" placeholder="e.g. Rajshahi city, Shaheb Bazar" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="rq_deadline">Delivery deadline</label>
+                        <input type="date" id="rq_deadline">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="rq_notes">Notes to seller</label>
+                    <textarea id="rq_notes" placeholder="Packaging, quality needs, payment preference…"></textarea>
+                </div>
+                <button type="submit" id="rq_submit" class="btn btn-primary btn-block">Send Request</button>
+            </form>
+        </div>
+    </div>
+
+    <footer><p>&copy; 2026 MATIRA Project — CSE 3200 Software Development Project II</p></footer>
+    <script src="/js/api.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/buyer.js"></script>
+</body>
+</html>
