@@ -311,8 +311,8 @@ function renderIncomingRequests(requests) {
                         <div class="request-product-title">🌾 ${escapeHtml(r.product_title)}</div>
                         <div style="font-size: 0.8rem; color: var(--text-muted);">Request ID: #${r.id} • ${new Date(r.created_at).toLocaleDateString()}</div>
                     </div>
-                    <span class="badge ${r.status === 'accepted' ? 'badge-available' : (r.status === 'rejected' ? 'badge-sold_out' : 'badge-buyer')}">
-                        ${r.status}
+                    <span class="badge ${['accepted', 'converted'].includes(r.status) ? 'badge-available' : (['rejected', 'cancelled'].includes(r.status) ? 'badge-sold_out' : 'badge-buyer')}">
+                        ${r.status === 'converted' ? 'deal created' : r.status}
                     </span>
                 </div>
 
@@ -358,6 +358,12 @@ function renderIncomingRequests(requests) {
                             ❌ Decline
                         </button>
                     </div>
+                ` : r.deal_id ? `
+                    <div class="request-actions">
+                        <a class="btn btn-secondary btn-sm btn-block" href="/pages/deal-details.html?id=${r.deal_id}">
+                            🤝 View Deal #${r.deal_id}
+                        </a>
+                    </div>
                 ` : `
                     <div style="font-size: 0.85rem; text-align: center; color: var(--text-muted); font-style: italic;">
                         Status: ${r.status.toUpperCase()}
@@ -383,7 +389,10 @@ async function updateRequestStatus(requestId, status) {
     try {
         const res = await API.put(`/seller/requests/${requestId}/status`, { status });
         if (res.success) {
-            alert(res.message);
+            if (res.deal_id && confirm(`Deal #${res.deal_id} created. Open the deal now?`)) {
+                window.location.href = `/pages/deal-details.html?id=${res.deal_id}`;
+                return;
+            }
             await refreshDashboard();
         }
     } catch (err) {
@@ -409,6 +418,11 @@ async function loadSalesHistory() {
     }
 }
 
+const PAYMENT_METHOD_LABELS = {
+    mfs_bkash: 'bKash', mfs_nagad: 'Nagad', bank_transfer: 'Bank transfer',
+    cash_on_delivery: 'Cash on delivery', escrow: 'Escrow'
+};
+
 /**
  * Render Sales History Table
  */
@@ -429,13 +443,16 @@ function renderSalesHistory(history) {
 
     const rows = history.map(h => `
         <tr>
-            <td><strong>Deal #${h.deal_id}</strong></td>
+            <td><a href="/pages/deal-details.html?id=${h.deal_id}"><strong>Deal #${h.deal_id}</strong></a></td>
             <td>🌾 ${escapeHtml(h.product_title)}</td>
             <td>${escapeHtml(h.buyer_name)} (${escapeHtml(h.buyer_district)})</td>
             <td>${Number(h.agreed_quantity).toLocaleString()} ${escapeHtml(h.product_unit)}</td>
             <td>৳${Number(h.agreed_price_per_unit).toFixed(2)}</td>
             <td><strong style="color: var(--primary-color);">৳${Number(h.total_amount).toLocaleString()}</strong></td>
             <td><span class="badge badge-${h.deal_status === 'agreed' || h.deal_status === 'completed' ? 'available' : 'buyer'}">${h.deal_status}</span></td>
+            <td>${h.payment_status
+                ? `${escapeHtml(PAYMENT_METHOD_LABELS[h.payment_method] || h.payment_method)}<br><small>${escapeHtml(h.payment_status.replace('_', ' '))}</small>`
+                : '<span style="color: var(--text-muted);">—</span>'}</td>
             <td>${new Date(h.deal_date).toLocaleDateString()}</td>
         </tr>
     `).join('');
@@ -452,6 +469,7 @@ function renderSalesHistory(history) {
                         <th>Agreed Price</th>
                         <th>Total Value</th>
                         <th>Deal Status</th>
+                        <th>Payment</th>
                         <th>Date</th>
                     </tr>
                 </thead>

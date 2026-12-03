@@ -1,0 +1,121 @@
+/* =======================================================
+   Step 5 styles: payment simulation, USSD simulator, admin
+   Builds on style.css variables. No new colours outside the
+   payment brand accents.
+   ======================================================= */
+
+/* ---------- Payment ---------- */
+.pay-container { max-width: 960px; }
+.deal-top { margin: 8px 0 16px; }
+.deal-top a { text-decoration: none; color: var(--primary-color); font-weight: 600; }
+.pay-sim-note { margin-bottom: 16px; }
+.pay-muted { color: var(--text-muted); font-size: 0.9rem; }
+.pay-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.pay-card h3 { margin: 0 0 14px; }
+.pay-dl { display: grid; grid-template-columns: 110px 1fr; gap: 8px 12px; margin: 0 0 14px; }
+.pay-dl dt { color: var(--text-muted); }
+.pay-dl dd { margin: 0; }
+.pay-total { color: var(--primary-color); font-size: 1.15rem; }
+
+.pay-methods { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+.pay-method {
+    display: flex; align-items: center; gap: 10px; cursor: pointer;
+    border: 1.5px solid var(--border-color); border-radius: var(--radius-md);
+    padding: 12px; transition: border-color .15s, background .15s;
+}
+.pay-method input { width: auto; margin: 0; accent-color: var(--method-color); }
+.pay-method:has(input:checked) { border-color: var(--method-color); background: #fafafa; }
+.pay-method-icon { font-size: 1.3rem; }
+.pay-method-name { font-weight: 600; color: var(--method-color); }
+
+.pay-wallet { border-top: 4px solid var(--method-color); }
+.pay-wallet-head { font-weight: 700; font-size: 1.1rem; color: var(--method-color); margin-bottom: 14px; }
+.pay-wallet .btn-primary { background: var(--method-color); border-color: var(--method-color); }
+
+.pay-result { text-align: center; }
+.pay-result .pay-dl { text-align: left; }
+.pay-result-icon {
+    width: 52px; height: 52px; margin: 0 auto 10px; border-radius: 50%;
+    background: var(--success-bg); color: var(--success-color);
+    display: flex; align-items: center; justify-content: center; font-size: 1.6rem; font-weight: 700;
+}
+
+.pay-badge { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 0.8rem; font-weight: 600; }
+.pay-pending  { background: #fff8e1; color: #b45309; }
+.pay-held     { background: var(--info-bg); color: var(--info-color); }
+.pay-released { background: var(--success-bg); color: var(--success-color); }
+.pay-refunded { background: #f3f4f6; color: var(--text-muted); }
+.pay-failed   { background: var(--danger-bg); color: var(--danger-color); }
+
+.deal-payment { border-top: 1px solid var(--border-color); margin-top: 14px; padding-top: 14px; }
+.deal-payment h3 { margin: 0 0 10px; font-size: 1rem; }
+
+@media (max-width: 720px) {
+    .pay-grid, .pay-methods { grid-template-columns: 1fr; }
+}
+
+/* ---------- USSD simulator ---------- */
+.ussd-layout { display: grid; grid-template-columns: 1fr 320px; gap: 40px; align-items: start; padding-top: 32px; }
+.ussd-info h1 { margin: 0 0 8px; }
+.ussd-info > p { color: var(--text-muted); margin: 0 0 20px; max-width: 520px; }
+.ussd-steps { padding-left: 20px; margin: 8px 0 14px; color: var(--text-main); line-height: 1.7; }
+
+.ussd-phone {
+    background: #1f2937; border-radius: 36px; padding: 22px 18px 26px;
+    box-shadow: var(--shadow-lg); max-width: 320px; width: 100%; justify-self: center;
+}
+.ussd-speaker { width: 60px; height: 6px; border-radius: 3px; background: #374151; margin: 0 auto 14px; }
+.ussd-screen {
+    background: #e9f1e3; border-radius: 10px; height: 280px; padding: 12px;
+    display: flex; flex-direction: column; font-family: "Courier New", ui-monospace, monospace;
+    color: #111827; overflow: hidden; border: 3px solid #111827;
+}
+.ussd-idle { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.ussd-carrier { font-size: 0.85rem; color: #4b5563; }
+.ussd-time { font-size: 2rem; font-weight: 700; }
+.ussd-dial { font-size: 1.4rem; text-align: center; min-height: 1.8rem; letter-spacing: 1px; }
+.ussd-dialog { flex: 1; display: flex; flex-direction: column; background: #fff; border-radius: 6px; padding: 10px; overflow: auto; }
+.ussd-dialog[hidden], .ussd-idle[hidden], .ussd-reply[hidden] { display: none; }
+.ussd-dialog pre { margin: 0 0 8px; white-space: pre-wrap; word-break: break-word; font: inherit; font-size: 0.85rem; line-height: 1.4; flex: 1; }
+.ussd-reply { border-top: 1px solid #d1d5db; padding-top: 6px; min-height: 1.6rem; font-size: 1rem; }
+.ussd-caret { display: inline-block; width: 2px; height: 1rem; background: #111827; vertical-align: middle; animation: ussd-blink 1s steps(1) infinite; }
+@keyframes ussd-blink { 50% { opacity: 0; } }
+
+.ussd-controls { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin: 16px 0 12px; }
+.ussd-controls button { border: none; border-radius: 99px; height: 40px; font-size: 1.1rem; cursor: pointer; color: #fff; }
+.ussd-call { background: #16a34a; }
+.ussd-del { background: #4b5563; }
+.ussd-end { background: #dc2626; }
+.ussd-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.ussd-keypad button {
+    background: #374151; color: #fff; border: none; border-radius: 14px; height: 50px;
+    font-size: 1.3rem; font-weight: 600; cursor: pointer; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; line-height: 1;
+}
+.ussd-keypad button small { font-size: 0.55rem; font-weight: 500; color: #9ca3af; margin-top: 3px; }
+.ussd-keypad button:active, .ussd-controls button:active { transform: scale(0.96); }
+
+@media (max-width: 760px) {
+    .ussd-layout { grid-template-columns: 1fr; }
+}
+
+/* ---------- Admin dashboard ---------- */
+.admin-breakdowns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.admin-breakdowns h3 { margin: 0 0 14px; font-size: 1rem; }
+.admin-bar-row { display: grid; grid-template-columns: 120px 1fr 32px; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 0.88rem; }
+.admin-bar-label { color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.admin-bar-track { height: 8px; background: #f3f4f6; border-radius: 4px; overflow: hidden; }
+.admin-bar-fill { display: block; height: 100%; background: var(--primary-color); border-radius: 4px; }
+.admin-bar-value { text-align: right; font-weight: 600; }
+.admin-actions { white-space: nowrap; }
+.admin-actions .btn { margin-left: 4px; }
+.admin-empty { padding: 24px 0; text-align: center; }
+.admin-three { grid-template-columns: 1fr 1fr 1fr; }
+.kpi-grid:empty { display: none; }
+
+@media (max-width: 900px) {
+    .admin-breakdowns { grid-template-columns: 1fr; }
+}
+.admin-kpis { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 900px) { .admin-kpis { grid-template-columns: 1fr 1fr; } }
+.pay-result .btn { margin-top: 12px; }

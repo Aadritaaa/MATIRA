@@ -68,6 +68,37 @@ const Auth = {
     },
 
     /**
+     * Dashboard page for each role (buyer dashboard is added with Person 2's module)
+     */
+    homeFor(role) {
+        if (role === 'farmer') return '/pages/seller-dashboard.html';
+        if (role === 'admin') return '/pages/admin-dashboard.html';
+        if (role === 'buyer') return this.BUYER_HOME;
+        return '/pages/index.html';
+    },
+
+    // Person 2's buyer dashboard. Until that page is merged, buyers fall back to the home page.
+    BUYER_HOME: '/pages/buyer-dashboard.html',
+
+    /**
+     * Like homeFor, but checks the buyer dashboard really exists first
+     */
+    async resolveHome(role) {
+        const url = this.homeFor(role);
+        if (url !== this.BUYER_HOME) return url;
+        try {
+            const res = await fetch(url, { method: 'HEAD' });
+            return res.ok ? url : '/pages/index.html';
+        } catch (e) {
+            return '/pages/index.html';
+        }
+    },
+
+    async goHome(role) {
+        window.location.href = await this.resolveHome(role);
+    },
+
+    /**
      * Client-side route guard
      */
     async requireAuth(requiredRole = null) {
@@ -84,11 +115,7 @@ const Auth = {
 
         if (requiredRole && user.role !== requiredRole) {
             alert(`Access restricted to ${requiredRole}s.`);
-            if (user.role === 'farmer') {
-                window.location.href = '/pages/seller-dashboard.html';
-            } else {
-                window.location.href = '/pages/index.html';
-            }
+            await this.goHome(user.role);
             return null;
         }
 
@@ -157,11 +184,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (res.success && res.token) {
                     Auth.setSession(res.token, res.user);
-                    if (res.user.role === 'farmer') {
-                        window.location.href = '/pages/seller-dashboard.html';
-                    } else {
-                        window.location.href = '/pages/index.html';
-                    }
+                    await Auth.goHome(res.user.role);
                 }
             } catch (err) {
                 showError(errorAlert, err.message);
@@ -207,11 +230,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (res.success && res.token) {
                     Auth.setSession(res.token, res.user);
-                    if (res.user.role === 'farmer') {
-                        window.location.href = '/pages/seller-dashboard.html';
-                    } else {
-                        window.location.href = '/pages/index.html';
-                    }
+                    await Auth.goHome(res.user.role);
                 }
             } catch (err) {
                 showError(errorAlert, err.message);
