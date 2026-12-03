@@ -1,24 +1,99 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Buyer Dashboard - MATIRA</title>
-  <link rel="stylesheet" href="../css/style.css">
-  <link rel="stylesheet" href="../css/marketplace.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buyer Dashboard — MATIRA B2B Agriculture</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/marketplace.css">
 </head>
-<body>
-  <div class="mp-container">
-    <h1>MATIRA Buyer Dashboard</h1>
-    <h3 id="welcome"></h3>
-    <p><a href="marketplace.html">Browse marketplace</a> | <a href="#" onclick="buyerLogout()">Logout</a></p>
+<body data-page="buyer-dashboard">
+    <nav class="navbar">
+        <a href="/pages/index.html" class="nav-brand">
+            <span class="logo-icon">🌾</span>
+            <div><span>MATIRA</span><span class="subtext">Business Buyer Portal</span></div>
+        </a>
+        <div class="nav-user">
+            <a href="/pages/marketplace.html" class="btn btn-outline btn-sm">🛒 Marketplace</a>
+            <span class="user-badge">Buyer</span>
+            <button id="logoutBtn" class="btn btn-secondary btn-sm">Logout</button>
+        </div>
+    </nav>
 
-    <h2>My Purchase Requests</h2>
-    <table class="mp-table">
-      <thead><tr><th>Product</th><th>Seller</th><th>Quantity</th><th>Offer</th><th>Status</th><th></th></tr></thead>
-      <tbody id="requestsBody"><tr><td colspan="6">Loading...</td></tr></tbody>
-    </table>
-  </div>
-  <script src="../js/api.js"></script>
-  <script src="../js/buyer.js"></script>
+    <div class="container">
+        <div class="dashboard-hero">
+            <div>
+                <h1>MATIRA Buyer Dashboard</h1>
+                <p>Welcome, <strong id="buyerName">Buyer</strong></p>
+                <div class="seller-meta-tags">
+                    <span class="seller-meta-tag">📱 Phone: <strong id="buyerPhone">--</strong></span>
+                    <span class="seller-meta-tag">📍 District: <strong id="buyerDistrict">--</strong></span>
+                </div>
+            </div>
+            <div><a href="/pages/marketplace.html" class="btn btn-secondary btn-sm">+ Find Crops</a></div>
+        </div>
+
+        <div class="kpi-grid">
+            <div class="kpi-card"><div class="kpi-icon kpi-blue">📨</div><div class="kpi-info"><div class="kpi-label">Total Requests</div><div class="kpi-value" id="kpiRequests">0</div></div></div>
+            <div class="kpi-card"><div class="kpi-icon kpi-amber">⏳</div><div class="kpi-info"><div class="kpi-label">Awaiting Seller</div><div class="kpi-value" id="kpiOpen">0</div></div></div>
+            <div class="kpi-card"><div class="kpi-icon kpi-green">🚚</div><div class="kpi-info"><div class="kpi-label">Active Orders</div><div class="kpi-value" id="kpiActive">0</div></div></div>
+            <div class="kpi-card"><div class="kpi-icon kpi-purple">💰</div><div class="kpi-info"><div class="kpi-label">Total Spent</div><div class="kpi-value" id="kpiSpent">৳0</div></div></div>
+        </div>
+
+        <div class="tab-navigation">
+            <button class="tab-btn active" data-tab="tab-requests">📨 My Requests <span class="tab-badge" id="tabRequestsCount">0</span></button>
+            <button class="tab-btn" data-tab="tab-orders">🚚 Active Orders <span class="tab-badge" id="tabOrdersCount">0</span></button>
+            <button class="tab-btn" data-tab="tab-history">📜 Purchase History</button>
+        </div>
+
+        <div class="tab-pane active" id="tab-requests">
+            <div class="card">
+                <div class="card-header">
+                    <div><h2>My Purchase Requests</h2><p>Offers you sent to sellers. Cancel any request that is still waiting.</p></div>
+                    <select id="reqStatusFilter" style="width:auto">
+                        <option value="">All statuses</option>
+                        <option value="pending">Pending</option>
+                        <option value="under_review">Under review</option>
+                        <option value="countered">Countered</option>
+                        <option value="converted">Converted to deal</option>
+                        <option value="rejected">Rejected</option>
+                        <option value="cancelled">Cancelled</option>
+                    </select>
+                </div>
+                <div id="requestsContainer"></div>
+            </div>
+        </div>
+
+        <div class="tab-pane" id="tab-orders">
+            <div class="card">
+                <div class="card-header"><div><h2>Active Orders</h2><p>Deals created after a seller accepted your request.</p></div></div>
+                <div id="ordersContainer"></div>
+            </div>
+        </div>
+
+        <div class="tab-pane" id="tab-history">
+            <div class="card">
+                <div class="card-header"><div><h2>Purchase History</h2><p>Your completed and cancelled orders.</p></div></div>
+                <div id="historyContainer"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Request details modal -->
+    <div class="modal-overlay" id="detailModal">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Purchase Request Details</h3>
+                <button class="modal-close" onclick="Buyer.closeModal('detailModal')">&times;</button>
+            </div>
+            <div id="detailBody"></div>
+        </div>
+    </div>
+
+    <footer><p>&copy; 2026 MATIRA Project — CSE 3200 Software Development Project II</p></footer>
+    <script src="/js/api.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/buyer.js"></script>
 </body>
 </html>
