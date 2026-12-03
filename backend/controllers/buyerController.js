@@ -19,6 +19,34 @@ const db = require('../config/db');
 // Requests the buyer may still cancel (not yet a deal / rejected / already cancelled)
 const CANCELLABLE = ['pending', 'under_review', 'countered'];
 
+// ---- Unit conversion (so "500 gram" minimum works for a product sold in kg) ----
+const UNIT_TABLE = {
+    mass:   { g: 0.001, gram: 0.001, kg: 1, quintal: 100, mon: 40, maund: 40, ton: 1000, tonne: 1000 },
+    volume: { ml: 0.001, l: 1, liter: 1, litre: 1 },
+    count:  { piece: 1, pc: 1, pcs: 1, dozen: 12 }
+};
+function findUnit(u) {
+    const key = String(u || '').trim().toLowerCase();
+    for (const [group, table] of Object.entries(UNIT_TABLE)) {
+        if (key in table) return { group, factor: table[key] };
+    }
+    return null;
+}
+/** Convert a quantity from one unit to another. null = units can't be compared. */
+function convertQty(qty, fromUnit, toUnit) {
+    const a = String(fromUnit || '').trim().toLowerCase();
+    const b = String(toUnit || '').trim().toLowerCase();
+    if (a === b) return Number(qty);
+    const from = findUnit(a), to = findUnit(b);
+    if (!from || !to || from.group !== to.group) return null;
+    return +(Number(qty) * from.factor / to.factor).toFixed(4);
+}
+/** Minimum order expressed in the product's own unit (falls back to the raw number) */
+function minOrderInProductUnit(product) {
+    const converted = convertQty(product.min_order_quantity, product.min_order_unit || product.unit, product.unit);
+    return converted === null ? Number(product.min_order_quantity) : converted;
+}
+
 /* ======================================================
    MARKETPLACE
    ====================================================== */
@@ -126,6 +154,7 @@ const getMarketplaceProduct = async (req, res, next) => {
             price_per_unit: row.price_per_unit,
             min_order_quantity: row.min_order_quantity,
             min_order_unit: row.min_order_unit,
+            min_order_in_product_unit: minOrderInProductUnit(row),
             location: row.location,
             harvest_date: row.harvest_date,
             image_url: row.image_url,
@@ -226,10 +255,13 @@ const createPurchaseRequest = async (req, res, next) => {
         if (product.status !== 'available' || Number(product.quantity) <= 0) {
             return res.status(409).json({ success: false, message: 'This product is no longer available.' });
         }
-        if (qty < Number(product.min_order_quantity)) {
+        // Requested quantity is in the product's unit; the minimum may be in another unit
+        const minInProductUnit = minOrderInProductUnit(product);
+        if (qty < minInProductUnit) {
             return res.status(400).json({
                 success: false,
-                message: `Minimum order for this product is ${Number(product.min_order_quantity)} ${product.min_order_unit || product.unit}.`
+                message: `Minimum order for this product is ${Number(product.min_order_quantity)} ${product.min_order_unit || product.unit}` +
+                    ` (= ${minInProductUnit} ${product.unit}).`
             });
         }
         if (qty > Number(product.quantity)) {
