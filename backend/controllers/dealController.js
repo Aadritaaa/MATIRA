@@ -135,6 +135,9 @@ exports.getDeal = async (req, res, next) => {
 exports.updateStatus = async (req, res, next) => {
   try {
     const { status } = req.body;
+    if (!status || !WHO_CAN_SET[status]) {
+     return res.status(400).json({ success: false, message: 'A valid status is required' });
+    }
     const [rows] = await db.query('SELECT * FROM deals WHERE id = ?', [req.params.id]);
     if (!rows.length) return res.status(404).json({ success: false, message: 'Deal not found' });
     const deal = rows[0];
