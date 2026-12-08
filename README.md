@@ -56,9 +56,12 @@ JWT_SECRET=matira_secret_jwt_key_2026_cse3200
 npm start
 ```
 * **Landing Page:** `http://localhost:5000/pages/index.html`
+* **Marketplace (public):** `http://localhost:5000/pages/marketplace.html`
+* **Product Details:** `http://localhost:5000/pages/product-details.html?id=<productId>`
 * **Register:** `http://localhost:5000/pages/register.html`
 * **Login:** `http://localhost:5000/pages/login.html`
 * **Seller Dashboard:** `http://localhost:5000/pages/seller-dashboard.html`
+* **Buyer Dashboard:** `http://localhost:5000/pages/buyer-dashboard.html`
 * **Deal Details:** `http://localhost:5000/pages/deal-details.html?id=<dealId>`
 * **Payment (buyer):** `http://localhost:5000/pages/payment.html?deal=<dealId>`
 * **USSD Simulator:** `http://localhost:5000/pages/ussd-simulator.html`
@@ -123,4 +126,9 @@ The seller's **Accept** button, USSD accept and `POST /api/deals` all use it:
 * any AI price assessment of the request is linked to the deal
 
 ### Tests
-With the server running: `npm run test:step5` and `npm run test:integration`
+With the server running:
+* `npm run test:step5`
+* `npm run test:integration`
+* `node test_dev1_full.js`
+* `node test_dev1_improvements.js`
+* `node test_dev3_ai.js` (unit tests — no server required)

@@ -59,6 +59,7 @@
             <div id="navLangContainer"></div>
             <div class="nav-links" id="navLinks">
                 <a href="/pages/index.html" data-i18n="nav.home">Home</a>
+                <a href="/pages/marketplace.html">Marketplace</a>
                 <a href="/pages/login.html" class="btn btn-secondary btn-sm" data-i18n="nav.signin">Sign In</a>
                 <a href="/pages/register.html" class="btn btn-primary btn-sm" data-i18n="nav.register">Register</a>
             </div>
@@ -70,8 +71,9 @@
         <div class="hero">
             <h1>Direct Agricultural Marketplace</h1>
             <p>Connecting Farmers and Cooperatives directly with Local Business Buyers for fair pricing, transparent deals, and fresh harvests.</p>
-            <div style="display: flex; gap: 16px; justify-content: center;">
-                <a href="/pages/register.html" class="btn btn-primary">Join as Farmer / Buyer</a>
+            <div style="display: flex; gap: 16px; justify-content: center; flex-wrap: wrap;">
+                <a href="/pages/marketplace.html" class="btn btn-primary">🌾 Browse Marketplace</a>
+                <a href="/pages/register.html" class="btn btn-secondary">Join as Farmer / Buyer</a>
                 <a href="/pages/login.html" class="btn btn-secondary">Sign In to Dashboard</a>
                 <a href="/pages/ussd-simulator.html" class="btn btn-outline">📱 No smartphone? Dial *123#</a>
             </div>
@@ -115,6 +117,7 @@
                     const safeName = String(user.full_name || '').replace(/[&<>"']/g, c =>
                         ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
                     navLinks.innerHTML = `
+                        <a href="/pages/marketplace.html" class="btn btn-outline btn-sm">Marketplace</a>
                         <span class="user-badge">${safeName} (${user.role})</span>
                         <a href="${dashboardLink}" class="btn btn-primary btn-sm">My Dashboard</a>
                         <button onclick="Auth.logout()" class="btn btn-secondary btn-sm">Logout</button>
